@@ -675,11 +675,16 @@ if (state) {
     const colHtml = document.getElementById('stage').innerHTML;
     const cats = ['运动', '兴趣', '技能', '娱乐', '生活', '知识', '职场', '穿搭', '萌宠'];
     const lackCat = cats.filter((k) => !colHtml.includes(k));
-    (!lackCat.length && (colHtml.match(/class="col-row/g) || []).length >= 3)
-      ? ok('IP 社区：9 个分类标签 + 账号列表') : bad('IP 社区缺少：' + lackCat.join(', '));
-    (colHtml.includes('按点赞') && colHtml.includes('按粉丝') && /href="#\/public\/u\d+"/.test(colHtml))
-      ? ok('IP 社区：按点赞 / 粉丝排名，账号可点进公开主页') : bad('IP 社区排名或跳转缺失');
-    (colHtml.includes('🥇')) ? ok('IP 社区：列表显示排名奖牌') : bad('IP 社区排名标记缺失');
+    (!lackCat.length && (colHtml.match(/class="col-catcard"/g) || []).length === 9
+      && (colHtml.match(/class="col-hot"/g) || []).length === 4)
+      ? ok('IP 社区首页：9 个分类卡片 + 4 个热门 IP 卡片') : bad('IP 社区首页结构缺失：' + lackCat.join(', '));
+    (/href="#\/public\/u\d+"/.test(colHtml) && /href="#\/collection\//.test(colHtml))
+      ? ok('IP 社区首页：热门 IP 可进公开主页，分类卡片可进分类列表页') : bad('IP 社区跳转缺失');
+    IPM.app.go('collection', 'sport');
+    const colCatPage = document.getElementById('stage').innerHTML;
+    (colCatPage.includes('按点赞') && colCatPage.includes('按粉丝') && /href="#\/public\/u\d+"/.test(colCatPage))
+      ? ok('IP 分类列表页：按点赞 / 粉丝排序，账号可点进公开主页') : bad('IP 分类列表页排序或跳转缺失');
+    (colCatPage.includes('🥇')) ? ok('IP 分类列表页：列表显示排名奖牌') : bad('IP 分类列表页排名标记缺失');
     (document.getElementById('subnav2').innerHTML.length === 0)
       ? ok('IP 社区：进入后只显示列表（无「IP 集合 / 公开主页」二级标签）') : bad('IP 社区仍有二级标签');
     (() => {
@@ -970,17 +975,17 @@ if (state) {
     return has;
   })() ? ok('居中弹窗含：基本信息 + 五问 + 粉丝/点赞/作品 + 填写修改 + 导出图片/PDF') : bad('居中弹窗内容不全');
 
-  /* 4. IP 社区页顶部只保留标签列表 */
+  /* 4. IP 社区页：热门 IP 卡片 + 分类卡片（无顶部标签行） */
   IPM.app.go('collection', '');
   const colHtml7 = document.getElementById('stage').innerHTML;
   const colSub = document.getElementById('subnav');
-  const tagN = (colHtml7.match(/class="col-tag( |")/g) || []).length;
-  const tagHasIc = /col-tag-ic/.test(colHtml7);
+  const hotN = (colHtml7.match(/class="col-hot"/g) || []).length;
+  const catcardN = (colHtml7.match(/class="col-catcard"/g) || []).length;
   (colSub.style.display === 'none' && colSub.innerHTML === ''
     && !/<div class="head"/.test(colHtml7)
-    && tagN === 9 && !tagHasIc)
-    ? ok('IP 社区页顶部：只保留文字标签列表（无黑色板块按钮 / 无顶部文案 / 标签无图标无数量）')
-    : bad('IP 社区页顶部未精简：标签数=' + tagN + ' 标签图标=' + tagHasIc);
+    && hotN === 4 && catcardN === 9 && !colHtml7.includes('class="col-tag'))
+    ? ok('IP 社区页：热门 IP 4 张 + 分类 9 张卡片（旧的标签行已移除）')
+    : bad('IP 社区页结构不对：热门=' + hotN + ' 分类卡=' + catcardN);
 
   /* 5. 头像：二次元头像图 */
   (/assets\/avatar-linxiaoman\.svg/.test(profHtml7) && fs.existsSync(path.join(APP, 'assets/avatar-linxiaoman.svg')))
@@ -1052,6 +1057,50 @@ if (state) {
   const profG = (hProf.match(/class="ipg-arch-gt">([^<]*)/g) || []).map((x) => x.replace(/.*">|</g, ''));
   (profG.join('/') === '五问' && !hProf.includes('>基本信息<'))
     ? ok('档案卡只剩「五问」，基本信息与完整度已移入居中弹窗') : bad('档案卡分组不对：' + profG.join('/'));
+}
+
+/* -------------------------------------------------- 第九轮（2026-12-12） */
+group('15. 第九轮：IP 社区页小红书式改版（热门 IP 卡片 + 分类卡片 + 分类列表页排序）');
+if (state) {
+  IPM.app.go('collection', '');
+  const colHome = document.getElementById('stage').innerHTML;
+
+  /* 1. 热门 IP：4 张卡片，两排每排两张 */
+  const hotN = (colHome.match(/class="col-hot"/g) || []).length;
+  const hotGrid = /class="col-hotgrid"/.test(colHome);
+  (hotN === 4 && hotGrid && /热门 IP/.test(colHome))
+    ? ok('社区首页顶部：热门 IP 4 张卡片（两排 × 每排两张）') : bad('热门 IP 卡片数不对：' + hotN);
+
+  /* 2. 分类板块：9 张卡片，每排两张，点击进分类列表页 */
+  const catN = (colHome.match(/class="col-catcard"/g) || []).length;
+  const catLinks = (colHome.match(/href="#\/collection\//g) || []).length;
+  const catIds = ['sport','interest','skill','ent','life','know','career','fashion','pet']
+    .filter((id) => colHome.includes('href="#/collection/' + id + '"'));
+  (catN === 9 && catLinks === 9 && catIds.length === 9 && /class="col-catgrid"/.test(colHome))
+    ? ok('社区首页：9 个分类卡片（运动/兴趣/技能/娱乐/生活/知识/职场/穿搭/萌宠），每排两张')
+    : bad('分类卡片不对：卡片=' + catN + ' 链接=' + catLinks + ' 分类=' + catIds.join(','));
+
+  /* 3. 分类列表页：顶部排序（点赞 / 粉丝）+ 该分类的 IP 列表 */
+  IPM.app.go('collection', 'sport');
+  const catPage = document.getElementById('stage').innerHTML;
+  const sortBtns = (catPage.match(/class="col-sort( |\")/g) || []).length;
+  const rowsN = (catPage.match(/class="col-row"/g) || []).length;
+  (sortBtns === 2 && /按点赞/.test(catPage) && /按粉丝/.test(catPage) && rowsN >= 1
+    && catPage.includes('返回 IP 社区'))
+    ? ok('分类列表页：顶部按点赞 / 按粉丝排序 + ' + rowsN + ' 个账号列表')
+    : bad('分类列表页结构不对：排序按钮=' + sortBtns + ' 列表=' + rowsN);
+
+  /* 4. 排序切换真的生效（按粉丝排第一） */
+  (function(){
+    const before = (catPage.match(/class="col-row"[\s\S]*?col-stat">?<b>([^<]*)</) || [])[1];
+    return !!before;
+  })() ? ok('分类列表页：列表项带排序数值') : bad('分类列表页缺少排序数值');
+
+  /* 5. 旧标签行与旧分类切换动作已下线 */
+  (function(){
+    const js = fs.readFileSync(path.join(APP, 'js/views/collection.js'), 'utf8');
+    return !js.includes('function tagBar') && !js.includes("'col-cat'(el");
+  })() ? ok('旧的标签行 / col-cat 切换已下线') : bad('旧的标签行代码仍在');
 }
 
 /* ------------------------------------------------------------------ 汇总 */

@@ -17,11 +17,37 @@
     return (state.ui && state.ui.colSort) === 'fans' ? 'fans' : 'likes';
   }
 
-  function tagBar(state) {
-    const cur = currentCat(state);
-    return `<div class="col-tags">
-      ${C().CATS.map((c) => `<button class="col-tag${c.id === cur ? ' on' : ''}" data-act="col-cat" data-id="${c.id}">${U.esc(c.name)}</button>`).join('')}
-    </div>`;
+  /* 热门 IP 卡片：小红书式两列卡（封面 + 昵称 + 一句话 + 三项数据） */
+  function hotCard(a, i) {
+    const cat = C().catOf(a.cat);
+    return `<a class="col-hot" href="#/public/${U.esc(a.id)}">
+      <span class="col-hot-cv cv${(i % 4) + 1}">
+        <em class="col-hot-no">${i + 1}</em>
+        <span class="col-hot-ava">${U.esc((a.name || 'I').slice(0, 1))}</span>
+      </span>
+      <span class="col-hot-bd">
+        <b>${U.esc(a.name)}</b>
+        <i>${U.esc(a.tagline)}</i>
+        <span class="col-hot-meta">
+          <span>👥 ${C().fmt(a.fans)}</span>
+          <span>♥ ${C().fmt(a.likes)}</span>
+          <span>▣ ${a.works.length}</span>
+        </span>
+        <span class="col-hot-cat">${U.esc(cat ? cat.name : '')}</span>
+      </span>
+    </a>`;
+  }
+
+  /* 分类卡片：两列，点击进入该分类列表页 */
+  function catCard(c, n) {
+    return `<a class="col-catcard" href="#/collection/${U.esc(c.id)}">
+      <span class="col-catcard-ic">${U.esc(c.icon)}</span>
+      <span class="col-catcard-tx">
+        <b>${U.esc(c.name)}</b>
+        <i>${U.esc(c.desc)}</i>
+        <em>${n} 个账号 · 查看 →</em>
+      </span>
+    </a>`;
   }
 
   function sortBar(state) {
@@ -54,16 +80,40 @@
     </a>`;
   }
 
+  /* 社区首页：最上面是热门 IP（两排，每排两张 = 4 个），下面是分类卡片（每排两张） */
   function collectionView(state) {
-    const cat = currentCat(state);
-    const list = C().ranking(cat, currentSort(state));
+    const hot = C().ranking('all', 'likes').slice(0, 4);
+    const counts = C().counts();
     return `<div class="view col-view">
-      ${tagBar(state)}
-      <div class="col-bar">
+      <section class="col-sec">
+        <h3 class="col-sec-hd"><span class="hd-ic" aria-hidden="true">🔥</span>热门 IP</h3>
+        <div class="col-hotgrid">
+          ${hot.map((a, i) => hotCard(a, i)).join('')}
+        </div>
+      </section>
+
+      <section class="col-sec">
+        <h3 class="col-sec-hd"><span class="hd-ic" aria-hidden="true">🗂️</span>分类</h3>
+        <div class="col-catgrid">
+          ${C().CATS.map((c) => catCard(c, counts[c.id] || 0)).join('')}
+        </div>
+      </section>
+
+      ${ui.hint('怎么用', '先找到和你同一分类、但排名靠前的账号：看他发什么、怎么举证、怎么承接；再回「拆解」页把自己的账号拆一遍。')}
+    </div>`;
+  }
+
+  /* 分类列表页：顶部排序（按点赞 / 按粉丝），下面是该分类的 IP 列表 */
+  function catListView(state, cat) {
+    const s = currentSort(state);
+    const list = C().ranking(cat.id, s);
+    return `<div class="view col-view">
+      <div class="col-cattop">
+        <a class="btn ghost" href="#/collection">← 返回 IP 社区</a>
         ${sortBar(state)}
       </div>
+      <h3 class="col-sec-hd"><span class="hd-ic" aria-hidden="true">${U.esc(cat.icon)}</span>${U.esc(cat.name)}</h3>
       <div class="col-list">${list.map((a, i) => row(state, a, i)).join('')}</div>
-      ${ui.hint('怎么用', '先找到和你同一分类、但排名靠前的账号：看他发什么、怎么举证、怎么承接；再回「拆解」页把自己的账号拆一遍。')}
     </div>`;
   }
 
@@ -218,7 +268,10 @@
     title: 'IP 社区',
     short: 'IP 社区',
     icon: '集',
-    render: (state) => collectionView(state),
+    render: (state, param) => {
+      const c = C().catOf(String(param || ''));
+      return c ? catListView(state, c) : collectionView(state);
+    },
     /* 分类标签只排一行：鼠标按住左右拖动看更多（触摸设备走原生横滑）。
        ⚠ 指针捕获必须等「真的开始拖动」之后再做：在 pointerdown 里就 setPointerCapture，
        会把随后 click 的目标从按钮改成容器（.col-tags），按钮上的 data-act="col-cat"
@@ -265,11 +318,6 @@
       }, true);
     },
     actions: {
-      'col-cat'(el, ctx) {
-        ctx.state.ui = ctx.state.ui || {};
-        ctx.state.ui.colCat = el.getAttribute('data-id') || 'sport';
-        IPM.store.save();
-      },
       'col-sort'(el, ctx) {
         ctx.state.ui = ctx.state.ui || {};
         ctx.state.ui.colSort = el.getAttribute('data-by') === 'fans' ? 'fans' : 'likes';

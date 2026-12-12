@@ -261,7 +261,16 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 页面顶部 | `#/dims`、`#/decompose-review`、`#/plan/<方向>`、`#/sixdim-form`、`#/evidence-input`、`#/evidence` 六个视图**不得**渲染 `ui.head()`（即页面里不得出现 `<div class="head">`），页面从第一个板块开始 |
 | 证据链板块 | 证据柜的「证据链」板块**不渲染标题与右侧文字**，筛选选项列表（`.ev-filters`）必须排在板块最前面 |
 
-### 9.5 已知功能损失（需在交付说明中告知）
+### 9.5 第九轮 UI 契约（IP 社区小红书式改版）
+
+| 契约 | 说明 |
+|---|---|
+| 社区首页 | `#/collection` 必须渲染：热门 IP **4** 张（两列两排）+ 分类 **9** 张（两列）；不得再出现横向文字标签行（`.col-tags` / `.col-tag`） |
+| 分类卡片 | 每张分类卡片必须带 `href="#/collection/<分类ID>"`，分类 ID 取自 `IPM.data.collection.CATS`（sport / interest / skill / ent / life / know / career / fashion / pet） |
+| 分类列表页 | `#/collection/<分类ID>` 必须渲染排序（按点赞 / 按粉丝，`data-act="col-sort"`）与该分类账号列表；无法识别的分类 ID 回落到社区首页 |
+| 排序口径 | 排序字段只允许 `likes` 与 `fans`，沿用 `IPM.data.collection.ranking(cat, sortBy)`，不新增口径 |
+
+### 9.6 已知功能损失（需在交付说明中告知）
 
 - 移除顶部导航栏后，云端登录 chip 的挂载点 `#abRight` 不再存在，`api.js` 的 `statusChip()` 已做 null 保护，不会报错，但该入口当前不可达。
 
