@@ -1,0 +1,68 @@
+/* ============================================================================
+   IP-MEDIC v2 · css/views/indices.css — 五个指数 + 拆解三板块（2026-11-25）
+   ========================================================================== */
+
+/* 指数：概览 ------------------------------------------------------------- */
+.idx-summary{ display:grid; grid-template-columns:120px minmax(0,1fr); gap:16px; align-items:center;
+  border:1px solid var(--line); border-radius:var(--r); background:var(--card); padding:14px 18px; margin-bottom:14px; }
+.idx-sum-card{ text-align:center; }
+.idx-sum-card b{ display:block; font-size:34px; line-height:1.1; color:var(--text); font-weight:750; letter-spacing:-.02em; }
+.idx-sum-card span{ font-size:12px; color:var(--muted); }
+.idx-sum-txt{ font-size:12.5px; line-height:1.7; color:var(--text-2); }
+
+.idx-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.idx-card{ padding:16px 18px; display:flex; flex-direction:column; gap:10px; border-top:2px solid var(--line); }
+.idx-card.t-blue{ border-top-color:#58a6ff; }
+.idx-card.t-green{ border-top-color:#3fb950; }
+.idx-card.t-purple{ border-top-color:#a371f7; }
+.idx-card.t-amber{ border-top-color:#d29922; }
+.idx-card.t-red{ border-top-color:#f85149; }
+.idx-hd{ display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.idx-name{ font-size:15px; font-weight:650; color:var(--text); }
+.idx-en{ font-size:10px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase; }
+.idx-level{ font-size:11px; padding:2px 9px; border-radius:999px; border:1px solid var(--line); color:var(--text-2); background:var(--card-2); }
+.idx-level.t-blue{ color:#79c0ff; border-color:transparent; background:rgba(56,139,253,.16); }
+.idx-level.t-green{ color:#56d364; border-color:transparent; background:rgba(63,185,80,.16); }
+.idx-level.t-purple{ color:#d2a8ff; border-color:transparent; background:rgba(163,113,247,.16); }
+.idx-level.t-amber{ color:#e3b341; border-color:transparent; background:rgba(210,153,34,.16); }
+.idx-level.t-red{ color:#ff9492; border-color:transparent; background:rgba(248,81,73,.16); }
+.idx-score{ display:flex; align-items:baseline; gap:4px; }
+.idx-score b{ font-size:34px; line-height:1; font-weight:750; color:var(--text); letter-spacing:-.02em; }
+.idx-score span{ font-size:12px; color:var(--muted); }
+.idx-spark{ color:#8b949e; }
+.idx-spark.t-green{ color:#3fb950; } .idx-spark.t-purple{ color:#a371f7; }
+.idx-spark.t-blue{ color:#58a6ff; } .idx-spark.t-amber{ color:#d29922; } .idx-spark.t-red{ color:#f85149; }
+.idx-basis{ list-style:none; margin:0; padding:0; display:grid; gap:5px; }
+.idx-basis li{ font-size:11.5px; line-height:1.55; color:var(--text-2); padding-left:12px; position:relative; }
+.idx-basis li::before{ content:''; position:absolute; left:2px; top:7px; width:4px; height:4px; border-radius:50%; background:var(--muted-2); }
+.idx-hint{ font-size:11.5px; color:var(--muted); border-top:1px dashed var(--line); padding-top:8px; }
+
+/* 拆解 · 规划 ------------------------------------------------------------ */
+.dv-plan{ display:grid; gap:10px; }
+.dv-step{ padding:12px 16px 14px; }
+.dv-step-hd{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.dv-step-n{ font-family:var(--mono); font-size:11px; letter-spacing:.08em; color:var(--accent-ink);
+  background:var(--accent-soft); border-radius:var(--r-s); padding:2px 7px; }
+.dv-step-hd b{ font-size:14px; color:var(--text); }
+.dv-arrow{ text-align:center; color:var(--muted-2); font-size:14px; margin-top:6px; }
+
+/* 拆解 · 机会点 ---------------------------------------------------------- */
+.dv-opp{ padding:14px 16px; display:flex; flex-direction:column; gap:10px; }
+.dv-opp-s{ font-size:22px; font-weight:750; color:var(--accent-ink); }
+.dv-opp-bars{ display:grid; gap:6px; }
+.dv-bar{ display:grid; grid-template-columns:96px minmax(0,1fr) 32px; gap:8px; align-items:center; font-size:11px; color:var(--muted); }
+.dv-bar .bar{ height:6px; }
+.dv-bar em{ font-style:normal; text-align:right; color:var(--text-2); }
+.dv-opp-why{ font-size:11.5px; line-height:1.6; color:var(--text-2); border-top:1px dashed var(--line); padding-top:8px; }
+
+/* 拆解 · 已有 IP --------------------------------------------------------- */
+.dv-list{ list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.dv-list li{ font-size:12.5px; line-height:1.6; color:var(--text-2); padding-left:18px; position:relative; }
+.dv-list.ok li::before{ content:'✓'; position:absolute; left:0; color:var(--green); font-weight:700; }
+.dv-list.bad li::before{ content:'!'; position:absolute; left:0; color:var(--amber-ink); font-weight:700; }
+
+@media (max-width: 760px){
+  .idx-summary{ grid-template-columns:1fr; }
+  .idx-grid{ grid-template-columns:1fr; }
+  .dv-bar{ grid-template-columns:80px minmax(0,1fr) 28px; }
+}

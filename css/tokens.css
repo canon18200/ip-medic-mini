@@ -1,0 +1,124 @@
+/* ============================================================================
+   IP-MEDIC v3 · Design Tokens（2026-12-12 第六轮 UI 设计规范 · 冷蓝白主题）
+   规范文档：docs/设计规范.md
+   画布 #f4f7fd · 纯白大圆角卡片 · 主色蓝 #2f6fed · 近黑藏青 #0b1220（选中 / 摘要条 / 深色按钮）
+   六维雷达卡 = 深藏青渐变（#1b2a4a → #0d1626）
+   ========================================================================== */
+:root{
+  /* 画布与卡片 ------------------------------------------------------ */
+  --bg:        #f4f7fd;   /* 页面画布：极浅蓝白 */
+  --bg-2:      #eaf1ff;   /* 画布上的次级分区 */
+  --card:      #ffffff;   /* 卡片 / 弹层 / 顶栏 / 底栏 */
+  --card-2:    #f5f8fe;   /* 卡片内的次级底（分组块 / 统计块 / 卡片脚） */
+  --tint:      #eef4ff;   /* 次级块：列表行 / 输入框 / 选项 */
+  --tint-2:    #e3edff;   /* 图标块 / 标签底 */
+  --line:      #e6edf7;   /* 分隔线 */
+  --line-2:    #eef3fb;   /* 卡片内部分隔线（更浅） */
+  --line-3:    #d5e1f3;   /* 虚线框 / 次级描边 */
+  --line-blue: #bcd3f8;   /* 上传区虚线蓝边 */
+
+  /* 文本 ------------------------------------------------------------ */
+  --text:      #0f172a;   /* 主文本（近黑藏青，不是纯黑） */
+  --text-2:    #334155;   /* 次要文本 */
+  --muted:     #64748b;   /* 说明 / 辅助文字（白底对比度 ≥ 4.5:1） */
+  --muted-2:   #8a99b0;   /* 更弱的时间戳、占位符（比附件弱色 #94a3b8 加深一档：9–11px 小字也要读得清） */
+  --on-ink:    #ffffff;   /* 深色块 / 语义色块上的文字 */
+
+  /* 主色：蓝（链接 / 强调词 / 主按钮 / 进度条填充）------------------- */
+  --accent:      #2f6fed;
+  --accent-2:    #7fb2f0;   /* 深色底上的浅蓝强调 / 装饰 */
+  --accent-ink:  #1d4fd0;   /* 浅蓝底上的蓝色文字 */
+  --accent-soft: #eaf1ff;   /* 浅蓝底（选中底 / 提示 / 标签） */
+  --accent-soft-2: #dbe7ff;
+
+  /* 语义色 ---------------------------------------------------------- */
+  --red:        #e5484d;   /* 标红 / 退回 / 作废 / 角标 / 代表作徽标 */
+  --red-soft:   #fdecec;
+  --red-soft-2: #fbe3e4;
+  --amber:      #f59e0b;   /* 待核 / 黄码 / 提醒 */
+  --amber-soft: #fef3d9;
+  --amber-soft-2: #fde8c2;
+  --amber-ink:  #a8650a;   /* 浅琥珀底上的文字 */
+  --orange:     #f59e6b;   /* 次要强调橙：图标 / 必填星号 / 文件夹（不承载状态语义） */
+  --orange-soft: #fef1e7;
+  --green:      #16a34a;   /* 已核 / 达标 / 通过 */
+  --green-soft: #e7f6ec;
+  --green-soft-2: #d5f0de;
+  --green-ink:  #15803d;   /* 浅绿底上的绿色文字 */
+
+  /* 深色块（选中胶囊 / 摘要条 / 深色按钮）--------------------------- */
+  --ink:        #0b1220;
+  --ink-2:      #162033;
+  --ink-3:      #1f2c44;
+  --ink-line:   rgba(255,255,255,.12);
+  --on-ink-mut: rgba(255,255,255,.66);
+  --on-ink-dim: rgba(255,255,255,.45);
+
+  /* 六维雷达卡：深藏青渐变 ------------------------------------------ */
+  --radar-1:    #1b2a4a;
+  --radar-2:    #0d1626;
+
+  /* 蓝（链接 / 强调词 / 序号）--------------------------------------- */
+  --blue:       #2f6fed;
+  --blue-2:     #7fb2f0;
+  --blue-soft:  #eaf1ff;
+
+  /* 6 个「方向」淡色（浅蓝 / 浅绿 / 浅橙 / 浅紫 / 浅粉 / 浅灰）------ */
+  --c1: #eaf1ff; --c1-ink: #2f6fed;
+  --c2: #e7f6ec; --c2-ink: #15803d;
+  --c3: #fef1e7; --c3-ink: #c2601f;
+  --c4: #f1e9fe; --c4-ink: #6b3fd1;
+  --c5: #fdecec; --c5-ink: #d93a40;
+  --c6: #f1f5fb; --c6-ink: #64748b;
+
+  /* 8 个「任务」色 --------------------------------------------------- */
+  --t1: #2f6fed; --t2: #16a34a; --t3: #f0883e; --t4: #e0a52e;
+  --t5: #db61a2; --t6: #8a5cf0; --t7: #2fb8c4; --t8: #94a3b8;
+
+  /* 字体：系统字体栈（标题/正文统一；等宽仅用于 ID 与哈希）---------- */
+  --sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei',
+          'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font: var(--sans);
+  --serif: var(--sans);              /* 兼容旧变量：不再使用衬线体 */
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Courier New', monospace;
+
+  /* 圆角：大卡 24 · 次级块 18 · 输入框/色块 14 · 按钮/标签 胶囊 ------ */
+  --r:      24px;
+  --r-m:    18px;
+  --r-s:    14px;
+  --r-pill: 999px;
+
+  /* 阴影（极轻蓝色投影，靠阴影而不是描边分层）----------------------- */
+  --sh-1: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px rgba(47,111,237,.06);
+  --sh-2: 0 14px 34px rgba(15,23,42,.12);
+  --sh-3: 0 -12px 30px rgba(15,23,42,.10);
+
+  /* 间距与尺寸 ----------------------------------------------------- */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 26px;
+  --tap: 44px;
+  --appbar-h: 52px;
+  --dock-h: 56px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --stage-max: 1080px;
+
+  /* 按钮与焦点（主按钮 = 蓝底白字；深色按钮用 --ink）---------------- */
+  --btn-primary:       #2f6fed;
+  --btn-primary-hover: #1f5ad6;
+  --btn-bg:            #ffffff;
+  --btn-bg-hover:      #f5f8fe;
+  --btn-border:        #d5e1f3;
+  --focus-ring:        rgba(47,111,237,.22);
+  --link:              #2f6fed;
+  --canvas-inset:      #f5f8fe;
+
+  /* ---------------- 兼容旧变量名（视图 CSS 仍在用）---------------- */
+  --paper:      var(--bg);
+  --paper-2:    var(--card);
+  --paper-3:    var(--card-2);
+  --paper-line: var(--line);
+  --paper-line-2: var(--line-2);
+  --blue-pale:  var(--blue-soft);
+  --red-pale:   var(--red-soft);
+  --amber-pale: var(--amber-soft);
+  --green-pale: var(--green-soft);
+}

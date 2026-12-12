@@ -1,0 +1,3 @@
+# 空文件：关闭 GitHub Pages 的 Jekyll 处理
+# 作用：让 Pages 原样托管仓库文件（含下划线开头的文件/目录），不做 Markdown→HTML 转换。
+# 参考：https://docs.github.com/pages/getting-started-with-github-pages/about-github-pages#static-site-generators

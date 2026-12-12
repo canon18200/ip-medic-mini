@@ -1,0 +1,33 @@
+# ---- 运行时数据（含真实用户数据 / SQLite / 上传文件 / 管理员密码 / 签名密钥）----
+# data/ 由 server.py 首次启动时自动创建，不要提交。
+data/*
+!data/README.md
+
+# ---- 大体积第三方二进制（cloudflared 52MB / bore 1.7MB，按 tools/bin/README.md 自行下载）----
+tools/bin/*
+!tools/bin/README.md
+*.exe
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# ---- 本地临时/调试 ----
+.tmp/
+*.log
+*.db
+*.db-wal
+*.db-shm
+*.key
+
+# ---- 含硬编码 API Key 的本地补丁脚本（不要公开）----
+_patch_onb.py
+
+# ---- 系统/编辑器 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

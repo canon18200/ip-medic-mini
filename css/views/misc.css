@@ -1,0 +1,16 @@
+/* ============================================================================
+   IP-MEDIC v2 · views/misc.css — 原理库 / 审计 / 设置（Lead）
+   命名前缀：.pr- / .st-
+   ========================================================================== */
+.pr-card{display:grid;gap:4px;padding:11px;border:1px solid var(--paper-line-2);border-radius:2px;background:var(--paper)}
+.pr-t{font-size:13.5px;font-weight:600;line-height:1.4}
+.pr-d{font-size:12px;line-height:1.6;color:var(--muted)}
+.pr-c{font-size:11.5px;line-height:1.55;color:var(--muted-2);border-left:2px solid var(--red-pale);padding-left:8px}
+.pr-c b{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--red);display:block;margin-bottom:1px}
+
+.st-modules{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.st-modules a{
+  padding:7px 9px;font-size:11.5px;color:var(--muted);border:1px solid var(--paper-line-2);
+  border-radius:2px;background:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+@media (min-width:640px){ .st-modules{grid-template-columns:repeat(3,1fr)} }

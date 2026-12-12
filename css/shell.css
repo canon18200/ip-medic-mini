@@ -1,0 +1,212 @@
+/* ============================================================================
+   IP-MEDIC v2 · Shell（浅色 App 视觉）
+   结构：顶栏 → 板块栏 → [二级 chips] → 滚动内容 → 底部标签栏（固定最下方，3 项）
+   ========================================================================== */
+.app{
+  position:relative;z-index:1;display:flex;flex-direction:column;
+  height:100vh;height:100dvh;overflow:hidden;background:var(--bg);
+}
+
+/* 顶栏 ------------------------------------------------------------------ */
+.appbar{
+  flex:none;z-index:60;
+  height:calc(var(--appbar-h) + env(safe-area-inset-top,0px));
+  padding-top:env(safe-area-inset-top,0px);
+  display:flex;align-items:center;gap:8px;padding-left:8px;padding-right:10px;
+  background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(12px);
+  color:var(--text);border-bottom:1px solid var(--line);
+}
+.appbar .ab-menu{
+  width:38px;height:38px;display:grid;place-items:center;color:var(--text-2);
+  font-size:17px;border-radius:var(--r-s);flex:none;
+}
+.appbar .ab-menu:active{background:var(--bg)}
+.appbar .ab-title{display:grid;gap:0;min-width:0;flex:1}
+.appbar .ab-brand{font-size:10px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;font-weight:600}
+.appbar .ab-page{font-size:15.5px;font-weight:650;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.appbar .ab-page .sep{color:var(--muted-2);font-weight:400;margin:0 5px}
+.appbar .ab-right{display:flex;align-items:center;gap:6px;flex:none}
+.appbar .ab-chip{
+  display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:var(--r-pill);
+  font-size:11px;background:var(--c6);color:var(--text-2);white-space:nowrap;
+}
+.appbar .ab-chip b{font-weight:600}
+.appbar .ab-chip.red{background:var(--red-soft);color:var(--red)}
+.appbar .ab-chip.amber{background:var(--amber-soft);color:var(--amber-ink)}
+.appbar .ab-chip.green{background:var(--green-soft);color:var(--green)}
+.appbar .ab-chip.blue{background:var(--accent-soft);color:var(--accent-ink)}
+.appbar .ab-chip b{color:inherit}
+
+/* 主内容列 -------------------------------------------------------------- */
+.main-col{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+
+/* 板块栏（一级）-------------------------------------------------------- */
+.subnav{
+  flex:none;display:flex;align-items:center;gap:7px;overflow-x:auto;
+  padding:10px 12px;background:var(--bg);border-bottom:1px solid var(--line);
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.subnav::-webkit-scrollbar{display:none}
+.subnav .s-chip{
+  flex:none;display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 15px;
+  border-radius:var(--r-pill);border:1px solid transparent;background:var(--line-2);
+  font-size:13px;color:var(--text-2);white-space:nowrap;transition:background .15s,color .15s;
+}
+.subnav .s-chip.on{background:var(--accent);color:#fff;font-weight:600}
+.subnav .s-chip:active{transform:translateY(1px)}
+
+/* 二级 chips（同一板块内的多个视图）------------------------------------ */
+.subnav.sub2{padding:2px 12px 8px;gap:2px;border-bottom:1px solid var(--line);background:var(--bg)}
+.subnav.sub2:empty{display:none}
+.subnav.sub2 .u-chip{
+  flex:none;height:32px;padding:0 10px;border:0;border-bottom:2px solid transparent;
+  background:transparent;font-size:12.5px;color:var(--muted);white-space:nowrap;
+}
+.subnav.sub2 .u-chip.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+
+/* 滚动内容区 ------------------------------------------------------------ */
+.stage{flex:1;min-height:0;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.stage > .view{max-width:var(--stage-max);margin:0 auto;width:100%}
+
+/* 底部标签栏（固定最下方 · 3 项 · 白底 · 当前项 #4a6cf7）-------------- */
+.dock{
+  flex:none;z-index:70;pointer-events:auto;-webkit-tap-highlight-color:transparent;
+  height:calc(var(--dock-h) + var(--safe-b));padding-bottom:var(--safe-b);
+  display:flex;align-items:stretch;justify-content:center;
+  background:rgba(255,255,255,.96);backdrop-filter:saturate(180%) blur(12px);
+  border-top:1px solid var(--line);
+}
+.dock a{
+  flex:1 1 0;max-width:220px;min-width:56px;cursor:pointer;
+  display:grid;place-items:center;align-content:center;gap:3px;position:relative;
+  color:var(--muted);font-size:11px;letter-spacing:.01em;text-decoration:none;
+  transition:color .15s;
+}
+.dock a .di{display:grid;place-items:center;width:24px;height:24px}
+.dock a .di svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dock a.on{color:var(--accent)}
+.dock a.on .di svg{stroke-width:2}
+.dock a .db{
+  position:absolute;top:6px;right:calc(50% - 20px);min-width:15px;height:15px;padding:0 4px;
+  border-radius:8px;background:var(--red);color:#fff;font-size:9.5px;font-weight:600;
+  display:grid;place-items:center;
+}
+
+/* 抽屉（全部板块 sitemap）--------------------------------------------- */
+.drawer{position:fixed;inset:0;z-index:100;display:none;visibility:hidden;pointer-events:none}
+.drawer.on{display:block;visibility:visible;pointer-events:auto}
+.drawer .dbd{position:absolute;inset:0;background:rgba(16,24,40,.32);backdrop-filter:blur(2px)}
+.drawer .dpanel{
+  position:absolute;inset:0 auto 0 0;width:min(86vw,340px);background:var(--card);color:var(--text);
+  padding:calc(env(safe-area-inset-top,0px) + 16px) 14px 20px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:10px;box-shadow:8px 0 32px rgba(16,24,40,.12);
+}
+.drawer .dhead{display:flex;align-items:center;gap:10px}
+.drawer .dhead .dm{
+  width:38px;height:38px;border-radius:var(--r-s);background:var(--accent);color:#fff;
+  display:grid;place-items:center;font-size:13px;font-weight:700;letter-spacing:.02em;
+}
+.drawer .dhead .dt{font-size:15px;font-weight:650;line-height:1.25}
+.drawer .dhead .ds{font-size:10.5px;color:var(--muted)}
+.drawer .dtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:2px}
+.drawer .dtabs button{
+  min-height:44px;border:1px solid var(--line-3);border-radius:var(--r-s);background:var(--card);
+  color:var(--text-2);font-size:12px;display:grid;place-items:center;
+}
+.drawer .dtabs button.on{background:var(--accent-soft);border-color:transparent;color:var(--accent-ink);font-weight:600}
+.drawer .dsec{font-size:10.5px;letter-spacing:.06em;color:var(--muted);margin-top:6px;text-transform:uppercase}
+.drawer a.dnav{
+  display:flex;align-items:center;gap:10px;min-height:42px;padding:0 10px;border-radius:var(--r-s);
+  color:var(--text-2);font-size:13.5px;text-decoration:none;
+}
+.drawer a.dnav .dn{width:22px;text-align:center;font-size:11px;color:var(--muted-2)}
+.drawer a.dnav.on{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.drawer a.dnav .dd{margin-left:auto;font-size:10px;color:var(--muted-2)}
+.drawer .dfoot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line-2);font-size:11px;color:var(--muted);line-height:1.6}
+
+/* 桌面：同样是底部标签栏（不再有左侧竖向导航）------------------------- */
+@media (min-width: 900px){
+  .appbar{padding-left:20px;padding-right:20px}
+  .subnav{padding:12px 22px}
+  .subnav.sub2{padding:2px 22px 9px}
+  .stage > .view{padding-left:var(--sp-6);padding-right:var(--sp-6)}
+  .dock a{max-width:260px;font-size:11.5px}
+  .view.cols2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .view.cols2 > .span2{grid-column:1 / -1}
+  .toast{bottom:calc(var(--dock-h) + 20px)}
+}
+@media (min-width: 1280px){
+  :root{--stage-max:1120px}
+}
+
+/* 打印 ------------------------------------------------------------------ */
+@media print{
+  .appbar,.dock,.subnav,.rail-side{display:none !important}
+  .app{display:block;height:auto;overflow:visible}
+  .main-col{display:block}
+  .stage{overflow:visible;padding:0}
+}
+
+
+/* ============================================================================
+   GitHub Primer 外壳覆盖（2026-11-24）
+   顶栏：纯白 + 1px 下边框（去掉毛玻璃）；板块栏：GitHub 式 pill 标签
+   底栏：纯白 + 1px 上边框；当前项用 Primer 蓝
+   ========================================================================== */
+.appbar{
+  background:var(--card);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+  border-bottom:1px solid var(--line);
+}
+.appbar .ab-brand{ color:var(--muted); letter-spacing:.18em; }
+.appbar .ab-page{ font-size:14.5px; font-weight:600; color:var(--text); }
+.appbar .ab-chip{
+  height:24px; border-radius:999px; border:1px solid var(--line);
+  background:var(--card-2); color:var(--text-2); font-size:11px;
+}
+.appbar .ab-chip.blue{ background:var(--accent-soft); border-color:transparent; color:var(--accent-ink); }
+.appbar .ab-chip.red{ background:var(--red-soft); border-color:transparent; color:var(--red); }
+.appbar .ab-chip.amber{ background:var(--amber-soft); border-color:transparent; color:var(--amber); }
+.appbar .ab-chip.green{ background:var(--green-soft); border-color:transparent; color:var(--green); }
+.appbar .ab-menu{ color:var(--muted); border-radius:var(--r-s); }
+.appbar .ab-menu:hover{ background:var(--card-2); color:var(--text); }
+
+.subnav{ padding:8px 12px; border-bottom:1px solid var(--line); background:var(--card); }
+.subnav .s-chip{
+  height:30px; padding:0 12px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--card);
+  color:var(--text-2);
+  font-size:12.5px; font-weight:500;
+}
+.subnav .s-chip:hover{ background:var(--card-2); color:var(--text); }
+.subnav .s-chip.on{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:#fff;
+  font-weight:600;
+}
+.subnav.sub2{ background:var(--card); padding:1px 12px 7px; }
+.subnav.sub2 .u-chip{
+  border-radius:999px; border:1px solid var(--line);
+  background:var(--card); color:var(--text-2); font-size:12px;
+}
+.subnav.sub2 .u-chip.on{ background:var(--accent-soft); border-color:transparent; color:var(--accent-ink); font-weight:600; }
+
+.dock{
+  background:var(--card);
+  border-top:1px solid var(--line);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.dock a{ color:var(--muted); font-size:11px; }
+.dock a.on{ color:var(--accent); font-weight:600; }
+.dock a .db{ background:var(--red); color:#fff; }
+
+.stage{ background:var(--bg); }
+
+
+/* 单入口模式：底部标签栏隐藏（2026-11-29） */
+.dock.is-hidden{ display:none !important; }

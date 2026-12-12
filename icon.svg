@@ -1,0 +1,9 @@
+<!DOCTYPE svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <rect width="192" height="192" rx="34" fill="#0B1C24"/>
+  <circle cx="96" cy="96" r="62" fill="none" stroke="#F1EBDD" stroke-opacity=".28" stroke-width="1.5"/>
+  <circle cx="96" cy="96" r="44" fill="none" stroke="#F1EBDD" stroke-opacity=".16" stroke-width="1"/>
+  <path d="M96 34v124M34 96h124" stroke="#F1EBDD" stroke-opacity=".12" stroke-width="1"/>
+  <text x="96" y="88" text-anchor="middle" font-family="Georgia,serif" font-size="40" fill="#F1EBDD">IP</text>
+  <text x="96" y="118" text-anchor="middle" font-family="Consolas,monospace" font-size="13" letter-spacing="3" fill="#2C82A4">MEDIC</text>
+</svg>

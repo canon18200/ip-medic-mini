@@ -1,0 +1,936 @@
+/* ============================================================================
+   IP-MEDIC v2 · tests/smoke.mjs — 自动化冒烟测试（无浏览器，Node 直接跑）
+   用法： node "IP-MEDIC/tests/smoke.mjs"        # 普通模式：占位页面只警告
+          node "IP-MEDIC/tests/smoke.mjs" --strict # 严格模式：占位页面算失败（交付前用）
+   检查项：
+     1. SHA-256 实现与 Node crypto 一致
+     2. 按 index.html 的顺序加载全部脚本（与浏览器一致）
+     3. 示例状态可初始化；证据链 / 审计链完整
+     4. 全部视图 render() 不抛错且返回 HTML
+     5. 指标与门禁：白痴指数、四项指标、四体门禁、全局结论
+     6. 原理 ID 全部存在于原理库（标红可追溯的前提）
+     7. 复算：导出包 → tools/recompute.mjs 独立复算通过
+   ========================================================================== */
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const APP = path.resolve(HERE, '..');
+const STRICT = process.argv.includes('--strict');
+const C = { reset: '\x1b[0m', red: '\x1b[31m', green: '\x1b[32m', yellow: '\x1b[33m', dim: '\x1b[2m', bold: '\x1b[1m' };
+let fails = 0, warns = 0;
+const ok = (m) => console.log(`${C.green}  ✓${C.reset} ${m}`);
+const bad = (m, e) => { fails++; console.log(`${C.red}  ✗ ${m}${C.reset}${e ? '\n    ' + String(e.stack || e).split('\n').slice(0, 6).join('\n    ') : ''}`); };
+const warn = (m) => { warns++; console.log(`${C.yellow}  ! ${m}${C.reset}`); };
+const group = (m) => console.log(`\n${C.bold}${m}${C.reset}`);
+
+/* ------------------------------------------------------------------ DOM 桩 */
+class FakeEl {
+  constructor(tag) {
+    this.tagName = String(tag || 'div').toUpperCase();
+    this.children = []; this._html = ''; this.style = {}; this.scrollTop = 0;
+    this.dataset = {}; this.attrs = {};
+    this.classList = { add() { }, remove() { }, toggle() { }, contains() { return false; } };
+  }
+  set innerHTML(v) { this._html = String(v == null ? '' : v); }
+  get innerHTML() { return this._html; }
+  appendChild(c) { this.children.push(c); return c; }
+  removeChild(c) { this.children = this.children.filter((x) => x !== c); }
+  remove() { }
+  addEventListener() { }
+  removeEventListener() { }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  removeAttribute(k) { delete this.attrs[k]; }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  querySelector() { return null; }
+  querySelectorAll() { return []; }
+  closest() { return null; }
+  focus() { }
+  get textContent() { return this._html.replace(/<[^>]*>/g, ''); }
+  set textContent(v) { this._html = String(v); }
+}
+const els = new Map();
+const documentStub = {
+  readyState: 'complete',
+  body: new FakeEl('body'),
+  documentElement: new FakeEl('html'),
+  createElement: (t) => new FakeEl(t),
+  getElementById: (id) => { if (!els.has(id)) els.set(id, new FakeEl('div')); return els.get(id); },
+  querySelector: () => null,
+  querySelectorAll: () => [],
+  addEventListener: () => { },
+  title: ''
+};
+const ls = new Map();
+globalThis.document = documentStub;
+globalThis.window = globalThis;
+globalThis.location = { hash: '#/overview', href: 'file:///index.html' };
+globalThis.localStorage = {
+  getItem: (k) => (ls.has(k) ? ls.get(k) : null),
+  setItem: (k, v) => { ls.set(k, String(v)); },
+  removeItem: (k) => { ls.delete(k); },
+  clear: () => ls.clear()
+};
+if (typeof globalThis.addEventListener !== 'function') globalThis.addEventListener = () => { };
+globalThis.setTimeout = globalThis.setTimeout || ((fn) => fn());
+
+/* ------------------------------------------------------------ 按顺序加载脚本 */
+group('1. 加载应用脚本（按 index.html 顺序）');
+const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1].split('?')[0]);
+if (!scripts.length) { bad('index.html 中没有找到 script 标签'); process.exit(1); }
+for (const rel of scripts) {
+  const file = path.join(APP, rel);
+  try {
+    const code = fs.readFileSync(file, 'utf8');
+    vm.runInThisContext(code, { filename: file });
+  } catch (e) { bad(`加载失败：${rel}`, e); }
+}
+const IPM = globalThis.IPM;
+/* 测试环境跳过注册门禁；注册流程在 smoke 里单独验证 */
+IPM.store.patch((s) => { s.onboarding = { done: true, step: 3 }; });
+if (!IPM) { bad('IPM 命名空间未建立'); process.exit(1); }
+ok(`已加载 ${scripts.length} 个脚本，注册视图 ${Object.keys(IPM.views || {}).length} 个`);
+
+/* ------------------------------------------------------------------ 哈希 */
+group('2. SHA-256（证据链基础）');
+const vectors = {
+  '': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+  'abc': 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+  'IP-MEDIC': crypto.createHash('sha256').update('IP-MEDIC').digest('hex'),
+  '中文哈希链测试 ✅': crypto.createHash('sha256').update('中文哈希链测试 ✅').digest('hex')
+};
+let hashOk = true;
+for (const [input, expect] of Object.entries(vectors)) {
+  const got = IPM.hash.sha256(input);
+  if (got !== expect) { hashOk = false; bad(`SHA-256("${input}") 不一致`, new Error(`${got} !== ${expect}`)); }
+}
+if (hashOk) ok('SHA-256 四个测试向量与 Node crypto 一致');
+
+/* ------------------------------------------------------------------ 状态 */
+group('3. 示例状态与两条哈希链');
+let state;
+try {
+  state = IPM.store.init('demo');
+  ok(`示例状态初始化：${Object.keys(state.sixdim).length} 个维度 / ${state.evidence.length} 条证据 / ${state.assets.length} 个资产 / ${state.ledger.length} 条审计`);
+} catch (e) { bad('示例状态初始化失败', e); }
+if (state) {
+  const ev = IPM.ledger.verifyEvidence(state);
+  ev.ok ? ok(`证据链完整（${ev.count} 条，head=${IPM.hash.short(ev.head)}）`) : bad(`证据链断裂于 seq=${ev.brokenAt}`, new Error(JSON.stringify(ev)));
+  const au = IPM.ledger.verifyAudit(state);
+  au.ok ? ok(`审计链完整（${au.count} 条，head=${IPM.hash.short(au.head)}）`) : bad(`审计链断裂于 seq=${au.brokenAt}`, new Error(JSON.stringify(au)));
+  /* 篡改检测：改一个字段应当立刻被发现 */
+  const clone = JSON.parse(JSON.stringify(state));
+  clone.evidence[0].sealed.content.name = '被篡改的名称';
+  const tampered = IPM.ledger.verifyEvidence(clone);
+  (!tampered.ok) ? ok('篡改检测有效（修改证据内容 → 校验失败）') : bad('篡改未被发现：证据链校验形同虚设');
+}
+
+/* ------------------------------------------------------------------ 视图 */
+group('4. 视图渲染');
+const views = Object.keys(IPM.views || {});
+const stubViews = [];
+for (const id of views) {
+  const v = IPM.views[id];
+  const param = id === 'dim' ? 'visual' : '';
+  try {
+    const out = v.render(state, param);
+    if (typeof out !== 'string' || out.length < 30) bad(`视图 ${id} 渲染输出过短（${out && out.length}）`);
+    else if (out.includes('data-stub="')) { stubViews.push(id); }
+    else ok(`视图 ${id} 渲染正常（${out.length} 字符）`);
+  } catch (e) { bad(`视图 ${id} 渲染抛错`, e); }
+  ['actions', 'inputs', 'changes'].forEach((k) => {
+    if (v[k]) Object.entries(v[k]).forEach(([name, fn]) => {
+      if (typeof fn !== 'function') bad(`视图 ${id}.${k}.${name} 不是函数`);
+    });
+  });
+}
+if (stubViews.length) {
+  const msg = `仍有占位视图：${stubViews.join(', ')}`;
+  STRICT ? bad(msg) : warn(msg + '（--strict 模式下算失败）');
+}
+
+/* ------------------------------------------------------------------ 口径 */
+group('5. 指标与门禁');
+if (state) {
+  const metrics = IPM.engine.metrics;
+  const idxCase = (state.indexCalc.cases || [])[0];
+  const r = idxCase && idxCase.result;
+  if (r) {
+    const II = r.values.II;
+    (Math.abs(II - 2.25) < 1e-9) ? ok(`白痴指数 II=${II}（A=24000 B=15000 M=4000 → 2.25）`) : bad(`白痴指数不符：${II}`);
+    (r.values.B === 15000) ? ok('对标基准价取样本中位数 = 15000') : bad(`对标基准价错误：${r.values.B}`);
+    (r.band.code === 'green') ? ok('判定带 = 健康区间（green）') : bad(`判定带错误：${r.band.code}`);
+    (r.values.M === 4000) ? ok('真材料投入排除医美（M=4000，医美 2600 未计入）') : bad(`真材料投入错误：${r.values.M}`);
+    const bad2 = metrics.idiotIndex(Object.assign({}, idxCase.input, { materials: idxCase.input.materials.map((m) => m.cat === 'med' ? Object.assign({}, m, { counted: true }) : m) }));
+    (!bad2.ok && bad2.blockers.some((b) => b.id === 'CHK-MED')) ? ok('医美计入 → 口径违规拦截（CHK-MED）') : bad('医美计入未被拦截');
+  } else warn('示例状态中没有指数案例');
+
+  const m = metrics.fourMetrics(state);
+  ok(`四项指标：真材料占比 ${(m.materialRatio.value * 100).toFixed(1)}%（${m.materialRatio.pass ? '达标' : '未达标'}）· 回访 ${m.revisit.value && m.revisit.value.toFixed(2)}（N=${m.revisit.n}, ${m.revisit.pass ? '达标' : '未达标'}）· 复购率 ${(m.repurchase.value * 100).toFixed(1)}%（${m.repurchase.pass ? '达标' : '未达标'}）· 失败闭环 ${m.failureClose.value}（${m.failureClose.pass ? '达标' : '未达标'}）`);
+  const facts = metrics.gateFacts(state);
+  const g = metrics.gate('GATE-CONTENT', facts);
+  ok(`门禁 ${g.title}：${g.passed}/${g.total} 通过${g.ok ? '' : '（受阻：' + g.blockers.map((b) => b.label).join('；') + '）'}`);
+  const verdict = metrics.globalVerdict(state);
+  (verdict.status === '退回') ? ok(`全局结论 = ${verdict.status}（存在 ${verdict.six.reds.length} 条标红 → 退回）`) : warn(`全局结论 = ${verdict.status}`);
+  if (typeof IPM.engine.workflow?.checkpoint === 'function') {
+    const cp = IPM.engine.workflow.checkpoint(state, m);
+    ok(`流程检查点：第 ${(state.workflow.currentWeek)} 周「${cp.week.name}」${cp.ok ? '可推进' : '受阻 ' + cp.blockers.length + ' 项'}`);
+  } else warn('engine/workflow.js 未提供 checkpoint()');
+}
+
+/* ------------------------------------------------------------------ 原理 */
+group('6. 原理 ID 可追溯');
+if (state) {
+  const ids = new Set(IPM.data.PRINCIPLES.map((p) => p.id));
+  const missing = new Set();
+  IPM.data.DIMS.forEach((d) => d.rules.forEach((r) => { if (!ids.has(r.principle)) missing.add(`dims:${d.id}:${r.principle}`); }));
+  const six = IPM.engine.sixdim.analyzeAll(state);
+  six.dims.forEach((d) => d.alerts.forEach((a) => { if (!ids.has(a.principle)) missing.add(`alert:${a.principle}`); }));
+  if (missing.size) bad('引用了不存在的原理 ID：' + [...missing].join(', '));
+  else ok(`全部标红/规则都指向现有原理（${ids.size} 条原理）`);
+}
+
+/* ------------------------------------------------------------------ 复算 */
+group('7. 第三方复算（导出包 → 独立实现）');
+if (state) {
+  try {
+    const pkg = typeof IPM.exports?.indexPackage === 'function'
+      ? IPM.exports.indexPackage(state)
+      : {
+        formulaId: 'IDX-1.0', generatedAt: new Date().toISOString(),
+        case: (() => {
+          const c = (state.indexCalc.cases || [])[0];
+          return { id: c.id, name: c.input.name, input: c.input, result: c.result, frozen: c.frozen };
+        })(),
+        ledgerVerify: IPM.ledger.verifyAudit(state), evidenceVerify: IPM.ledger.verifyEvidence(state)
+      };
+    if (!IPM.exports?.indexPackage && IPM.views['index-calc']) warn('视图未暴露 IPM.exports.indexPackage()，使用测试内置导出');
+    const tmp = path.join(HERE, '_tmp_recompute.json');
+    fs.writeFileSync(tmp, JSON.stringify(pkg, null, 2), 'utf8');
+    /* 注意：沙箱里子进程不能用管道 stdio，这里用文件 fd 收集输出 */
+    const logPath = path.join(HERE, '_tmp_recompute.log');
+    const fd = fs.openSync(logPath, 'w');
+    const res = spawnSync(process.execPath, [path.join(APP, 'tools', 'recompute.mjs'), tmp], { stdio: ['ignore', fd, fd] });
+    fs.closeSync(fd);
+    const out = fs.existsSync(logPath) ? fs.readFileSync(logPath, 'utf8') : '';
+    if (res.status === 0 && /PASS/.test(out)) ok('复算器独立复算通过（II 一致、哈希链一致、证据可查）');
+    else bad('复算器未通过（exit=' + res.status + '）：\n' + out.split('\n').slice(0, 24).join('\n'));
+    fs.unlinkSync(tmp); fs.unlinkSync(logPath);
+  } catch (e) {
+    bad('复算流程失败', e);
+  }
+}
+
+/* ------------------------------------------------------------------ 退回执行 */
+group('8. 退回条件是否真的被执行（模拟强制推进）');
+if (state) {
+  const wf = IPM.engine.workflow || {};
+  const before = { week: state.workflow.currentWeek, status: state.workflow.status, len: (state.ledger || []).length };
+  /* 8a. 六周流程：申请跳过 / 强制推进必须失败且留下 gate.reject */
+  if (typeof wf.requestSkip === 'function') {
+    const r = wf.requestSkip(state, '自动化测试：请求跳过本周');
+    const stateUnchanged = state.workflow.currentWeek === before.week && state.workflow.status === before.status;
+    const last = (state.ledger || [])[(state.ledger || []).length - 1];
+    const audited = (state.ledger || []).length > before.len && /reject|skip/i.test(last && last.action || '');
+    (r && r.ok === false && stateUnchanged && audited)
+      ? ok(`流程跳过被拒（${(r.reasons && r.reasons[0] || '').slice(0, 42)}…）· 状态未变 · 已写审计 #${last && last.seq}`)
+      : bad(`流程跳过未被正确拒绝：ok=${r && r.ok} / 状态未变=${stateUnchanged} / 有审计=${audited}`);
+  } else warn('engine/workflow.js 未提供 requestSkip()，无法自动验证 P-WF-01');
+
+  /* 8b. 强制推进接口同样必须拒绝 */
+  if (typeof wf.forceAdvance === 'function') {
+    const len0 = (state.ledger || []).length;
+    const r = wf.forceAdvance(state, '自动化测试：强制推进');
+    const last = (state.ledger || [])[(state.ledger || []).length - 1];
+    (r && r.ok === false && (state.ledger || []).length > len0)
+      ? ok('强制推进被拒并留痕（P-FB-01）')
+      : bad('forceAdvance 未拒绝或未留痕');
+  }
+
+  /* 8c. 四体门禁：示例数据必须过不了「内容体 → 产品体」 */
+  const facts = IPM.engine.metrics.gateFacts(state);
+  const gp = IPM.engine.metrics.gate('GATE-PRODUCT', facts);
+  (!gp.ok) ? ok(`四体门禁正确拦截（${gp.passed}/${gp.total} 通过；受阻：${gp.blockers.map((b) => b.label).join('；').slice(0, 60)}）`) : bad('示例数据竟然通过了产品体门禁（应当受阻）');
+
+  /* 8d. 证据不可删除：账本 API 不提供删除，且作废不改 sealed 内容 */
+  const hasDelete = ['deleteEvidence', 'removeEvidence', 'delEvidence'].some((k) => typeof IPM.ledger[k] === 'function');
+  (!hasDelete) ? ok('账本 API 无删除入口（只能追加作废）') : bad('账本 API 暴露了删除方法');
+  const clone = JSON.parse(JSON.stringify(state));
+  const ev0 = clone.evidence[0];
+  const sealedBefore = JSON.stringify(ev0.sealed);
+  IPM.ledger.setEvidenceStatus(clone, ev0.id, '作废', { note: '自动化测试' });
+  (JSON.stringify(clone.evidence[0].sealed) === sealedBefore && IPM.ledger.verifyEvidence(clone).ok)
+    ? ok('作废后 sealed 内容不变、证据链仍完整')
+    : bad('作废改动了证据原文或破坏了链');
+}
+
+/* -------------------------------------------------- 外壳与路由（整页挂载） */
+group('9. 外壳 / 路由 / 导航（整页挂载，含 bottom dock 与抽屉）');
+
+if (state) {
+  const stage = document.getElementById('stage');
+  const dock = document.getElementById('dock');
+  const drawer = document.getElementById('drawer');
+  let navOk = 0, navFail = 0;
+  for (const id of Object.keys(IPM.views)) {
+    try {
+      IPM.app.go(id, id === 'dim' ? 'interest' : '');
+      const len = (stage && stage.innerHTML || '').length;
+      const dockLen = (dock && dock.innerHTML || '').length;
+      const drawerLen = (drawer && drawer.innerHTML || '').length;
+      const dockOk = IPM.nav.TABS.length <= 1 ? true : dockLen > 40;
+      if (len > 120 && dockOk && drawerLen > 200) navOk++;
+      else { navFail++; bad(`路由 ${id} 挂载不完整：stage=${len} dock=${dockLen} drawer=${drawerLen}`); }
+    } catch (e) { navFail++; bad(`路由 ${id} 挂载抛错`, e); }
+  }
+  if (!navFail) ok(`${navOk} 个路由全部挂载成功（stage / dock / drawer 同步渲染）`);
+  /* 关键页面截图式抽查：确认首屏有结论、有数字、有原理 ID */
+  /* 首页 = 体检（总览已合并进体检） */
+  IPM.app.go('dims', '');
+  const ov = stage.innerHTML;
+    /* 体检页：快捷入口已删除；方向板块与主页共用 */
+    (!ov.includes('快捷入口')) ? ok('体检页已删除快捷入口板块') : bad('体检页仍有快捷入口');
+    (typeof IPM.onboardingStatus === 'function') ? ok('onboardingStatus 可复用（主页弹窗 / 方向判定）') : bad('onboardingStatus 缺失');
+
+
+  const checks = [
+    ['体检页含结论', /退回|观察|通过/.test(ov)],
+    ['体检页含完整六维雷达（与首页同款）', /dim-radar-wrap/.test(ov) && /radar/.test(ov)],
+    ['雷达下方给出 3 条适合打造的 IP 方向', /你适合做哪一类 IP/.test(ov) && (ov.match(/dims-dir-i/g) || []).length === 3],
+    ['体检页已删除六张彩色维度卡片（IP形象/兴趣/技能/人格/资源/目标）', !/dim-tile/.test(ov) && !/grid6/.test(ov)],
+    ['结论与整改清单已删除', !/结论与整改清单/.test(ov)],
+    ['已删除：白痴指数 / 四项指标 / 四体 / 六周 / 验收 / 判定口径',
+      !/白痴指数/.test(ov) && !/四项指标/.test(ov) && !/四体裂变/.test(ov) && !/六周流程/.test(ov)
+      && !/验收三件事/.test(ov) && !/判定口径/.test(ov)]
+  ];
+  checks.forEach(([n, okv]) => (okv ? ok(n) : bad(n)));
+  IPM.app.go('evidence', '');
+  (/hash|哈希|EVIDENCE/i.test(stage.innerHTML)) ? ok('证据柜首屏展示哈希链信息') : bad('证据柜首屏缺哈希链信息');
+}
+
+/* -------------------------------------------------- 信息架构（3 标签页 × 板块） */
+group('10. 信息架构：4 个底部标签页（个人 IP 页 / 证据库 / IP 体检 / IP 社区）');
+if (state) {
+  const nav = IPM.nav;
+  if (!nav) bad('IPM.nav 未定义（core/navigation.js 未加载）');
+  else {
+    const tabs = nav.TABS;
+    (tabs.length === 4) ? ok(`底部标签页 = ${tabs.length} 个：${tabs.map((t) => t.name).join(' / ')}`) : bad(`标签页数量应为 4，实际 ${tabs.length}`);
+    const expect = { me: ['个人 IP 页'], ip: ['体检', '拆解', '规划'], col: ['IP 社区'], db: ['六维测量表', '证据输入', '证据柜'] };
+    tabs.forEach((t) => {
+      const labels = t.sections.map((s) => s.label);
+      const want = expect[t.id] || [];
+      const same = labels.length === want.length && want.every((w, i) => labels[i] === w);
+      same ? ok(`${t.name}：${labels.length} 个板块 → ${labels.join(' · ')}`) : bad(`${t.name} 板块不符：期望 ${want.join('/')}，实际 ${labels.join('/')}`);
+    });
+    (nav.defaultView('me') === 'profile' && nav.locate('profile').tab.id === 'me')
+      ? ok('个人 IP 页在第一个标签，首页 = 我的主页') : bad('个人 IP 页标签配置异常');
+    (nav.defaultView('ip') === 'dims' && nav.locate('dims').tab.id === 'ip')
+      ? ok('IP 体检首页 = 体检，六维板块归属 IP 体检') : bad('IP 体检板块配置异常');
+    (nav.defaultView('col') === 'collection' && nav.locate('collection').tab.id === 'col'
+      && nav.locate('public').tab.id === 'col' && nav.locate('pubwork').tab.id === 'col')
+      ? ok('IP 社区为第 4 个标签页，账号主页 / 作品详情仍归属该标签') : bad('IP 社区标签配置异常');
+    (nav.locate('collection').section.views.length === 1)
+      ? ok('IP 社区只保留列表一个视图（不再有「IP 集合 / 公开主页」二级标签）') : bad('IP 社区仍有多个视图');
+    (!nav.TABS.some((t) => t.id === 'create')) ? ok('「创作」标签页已删除（只剩 4 个）') : bad('创作标签页仍存在');
+
+    /* 个人 IP 主页：单页（顶部 → 雷达 → 档案板块 → 作品），不再有标签页 */
+    IPM.app.go('profile', '');
+    const prof = document.getElementById('stage').innerHTML;
+    const needProf = ['ipg', '六维雷达', '档案', '作品 · 来自证据柜'];
+    const lack = needProf.filter((k) => !prof.includes(k));
+    (!lack.length) ? ok(`IP 主页渲染 OK（${prof.length} 字符，含雷达 / 档案板块 / 作品）`) : bad('IP 主页缺少：' + lack.join(', '));
+    (!prof.includes('你适合做哪一类 IP') && !prof.includes('ipg-upload') && !prof.includes('上传材料') && !prof.includes('prof-upload'))
+      ? ok('IP 主页已删除「你适合做哪一类 IP」与「上传材料」板块') : bad('IP 主页仍有方向建议或上传材料板块');
+    (!prof.includes('ipg-tabs') && !prof.includes('ipg-tab"'))
+      ? ok('IP 主页已删除概览 / 作品 / 档案三个标签页') : bad('IP 主页仍有标签页');
+    (prof.indexOf('ipgArchive') > 0 && prof.indexOf('ipgArchive') < prof.indexOf('作品 · 来自证据柜'))
+      ? ok('档案内容做成独立板块，位置在作品上方') : bad('档案板块不在作品上方');
+    (['成就', '五个指数', '拆解 · 陷阱库'].every((k) => !prof.includes(k)))
+      ? ok('IP 主页已删除：成就 / 五个指数 / 拆解·陷阱库（置顶改名为证据库）') : bad('IP 主页仍有应删除的板块');
+    (['过去一年', '三项自检', '素材三栏', '最近动态'].every((k) => !prof.includes(k)))
+      ? ok('IP 主页已删除：过去一年 / 三项自检 / 素材三栏 / 最近动态') : bad('IP 主页仍有应删除的板块');
+    const pdata = state.profile || {};
+    (pdata.name && pdata.sentence && (pdata.materials || []).length >= 5)
+      ? ok(`档案数据：${pdata.name} · 一句话 ${String(pdata.sentence).length} 字 · 素材 ${pdata.materials.length} 件`) : bad('档案数据不完整');
+    const comp = IPM.data.profile.completeness(pdata);
+    (comp.pct >= 60) ? ok(`档案完整度计算正常 ${comp.pct}%（主页不再展示该模块）`) : bad('档案完整度异常：' + comp.pct);
+    const mats = IPM.data.profile.materialStats(pdata);
+    (mats.allThree >= 1) ? ok(`素材三栏：${mats.total} 件，三栏全勾 ${mats.allThree} 件（候选“1”）`) : bad('素材三栏无全勾项');
+
+    /* 拆解：只保留「已有 IP」——上传 + 开始拆解 → 报告 + 机会点 */
+    IPM.app.go('decompose-review', '');
+    const rev = document.getElementById('stage').innerHTML;
+    (rev.includes('已有 IP') && rev.includes('开始拆解') && rev.includes('dvFile') && rev.includes('上传材料'))
+      ? ok('拆解 · 已有 IP：输入 / 上传材料 + 开始拆解') : bad('已有 IP 页结构缺失');
+    (rev.includes('dv-opp-wrap')) ? bad('未生成报告前不应出现机会点块') : ok('未生成报告前不显示机会点');
+    IPM.store.patch((s) => {
+      s.decompose = s.decompose || {};
+      s.decompose.review = { text: '小红书账号，有作品和报价，粉丝 1200，接单 2 次', files: [] };
+    });
+    IPM.app.go('decompose-review', '');
+    const rep = document.getElementById('stage').innerHTML;
+    (rep.includes('拆解报告') && rep.includes('优势') && rep.includes('不足') && rep.includes('建议') && rep.includes('dv-opp-wrap'))
+      ? ok('开始拆解后生成拆解报告，报告下方接机会点') : bad('拆解报告/机会点缺失');
+    (rep.includes('按本次拆解内容计算') && rep.includes('与拆解材料中的'))
+      ? ok('机会点按拆解材料内容计算（含关键词匹配依据）') : bad('机会点仍是固定数据');
+    const need5 = ['性价比', '潜力指数', '成长指数', '市场指数', '风险指数'];
+    const lackIdx = need5.filter((k) => !rep.includes(k));
+    (!lackIdx.length && rep.includes('dv-idx')) ? ok('拆解报告包含五个指数（性价比/潜力/成长/市场/风险）') : bad('报告缺少指数：' + lackIdx.join(', '));
+
+    /* 规划：拆解之后的标签；方向卡「去规划」；生成按钮 */
+    IPM.app.go('plan', 'visual');
+    const planPage = document.getElementById('stage').innerHTML;
+    (planPage.includes('IP 打造规划') && planPage.includes('匹配指数') && planPage.includes('生成规划') && planPage.includes('plan-gen')
+      && planPage.includes('你在这个方向想做的具体事情') && !planPage.includes('plan-weeks'))
+      ? ok('规划页：按方向展示 + 匹配指数 + AI 生成按钮') : bad('规划页结构缺失');
+
+    /* 主页待填页面列表：onboardingStatus 必须可用且能区分两个页面 */
+    (() => {
+      try {
+        const s = IPM.onboardingStatus(IPM.store.state);
+        return Array.isArray(s.evMiss) && Array.isArray(s.sixMiss) && typeof s.evDone === 'boolean'
+          && 'profileDone' in s && Array.isArray(s.profileMiss);
+      } catch (e) { return false; }
+    })() ? ok('onboardingStatus 可用：主页弹窗按「证据输入 / 六维测量表」列出未完成项') : bad('onboardingStatus 异常');
+
+    /* 注册两步（onboarding）：第 1 步证据输入 / 第 2 步六维测量表 */
+    IPM.store.patch((s) => { s.onboarding = { done: false, required: true, step: 1, evidence: {}, checks: {}, ai: {} }; });
+    IPM.app.go('profile', '');
+    const onbPage = document.getElementById('stage').innerHTML;
+    (IPM.app.current.id === 'onboarding' && onbPage.includes('第 1 步') && onbPage.includes('证据输入'))
+      ? ok('注册门禁：未完成两步时强制进入注册页（第 1 步 证据输入）') : bad('注册门禁/第 1 步缺失');
+    ((onbPage.match(/data-act="onb-ev"/g) || []).length === 7) ? ok('注册第 1 步：7 个必填输入框') : bad('注册第 1 步输入框数量异常');
+    (onbPage.includes('AI 检查并进入下一步') && onbPage.includes('onb-check')) ? ok('注册第 1 步：AI 检查 + 三项自检勾选') : bad('注册第 1 步检查项缺失');
+    IPM.store.patch((s) => { s.onboarding.step = 2; });
+    IPM.app.go('onboarding', '');
+    const onb2 = document.getElementById('stage').innerHTML;
+    ['① IP 形象', '② 兴趣', '③ 技能', '④ 人格', '⑤ 资源', '⑥ 目标'].forEach((k) => { if (!onb2.includes(k)) bad('注册第 2 步缺模块：' + k); });
+    ((onb2.match(/data-act="sdf-mbti"/g) || []).length === 24) ? ok('注册第 2 步：六模块 + 12 道 MBTI（24 个选项）') : bad('MBTI 选项数量异常');
+    (onb2.includes('sdfFile') && onb2.includes('AI 检查并完成注册')) ? ok('注册第 2 步：首页截图上传 + AI 检查') : bad('注册第 2 步上传/AI 缺失');
+    IPM.store.patch((s) => { s.onboarding = { done: true, required: false, step: 3 }; });
+
+    /* 证据库：证据输入 / 证据柜 / 六维测量表 三个同级标签 */
+    IPM.app.go('evidence-input', '');
+    const dbchips = document.getElementById('subnav').innerHTML;
+    ((dbchips.match(/class="s-chip/g) || []).length === 3 && /六维测量表/.test(dbchips))
+      ? ok('数据库：证据输入 / 证据柜 / 六维测量表 三个同级标签') : bad('六维测量表未与证据柜同级');
+    (document.getElementById('stage').innerHTML.includes('把自己做完的事写进来'))
+      ? ok('证据输入副标题：把自己做完的事写进来') : bad('副标题未更新');
+    IPM.app.go('sixdim-form', '');
+    const sdf = document.getElementById('stage').innerHTML;
+    ((['IP 形象', '兴趣', '技能', '人格', '资源', '职业目标', '人生目标'].filter((k) => !sdf.includes(k))).length === 0
+      && /data-act="sdf-mbti"/.test(sdf)) ? ok('六维测量表：六模块 + 目标拆两框 + MBTI') : bad('六维测量表内容缺失');
+    ((sdf.match(/data-act="sdf-career"/g) || []).length === 1 && (sdf.match(/data-act="sdf-goal"/g) || []).length === 1)
+      ? ok('目标分为两个输入框：职业目标 / 人生目标') : bad('目标未拆成两个输入框');
+
+    /* 六维测量表：已删除 AI 检查按钮；未填完保存时弹窗列出缺项 */
+    (!/data-act="sdf-ai"/.test(sdf) && /data-act="sdf-save"/.test(sdf))
+      ? ok('六维测量表：已删除「AI 检查」按钮，保留保存') : bad('六维测量表按钮不符');
+    (() => {
+      let title = '';
+      const fake = { sixdimForm: {}, profile: {} };
+      const fn = IPM.views['sixdim-form'].actions['sdf-save'];
+      const ctx = { state: fake, toast() {}, sheet(o) { title = o.title || ''; }, go() {}, render() {} };
+      try { fn(null, ctx); } catch (e) { return false; }
+      return title.indexOf('还差') >= 0;
+    })() ? ok('未填完点保存：弹窗列出未完成项（不写入）') : bad('保存前校验未生效');
+    IPM.app.go('dim', 'potential');
+    const potPage = document.getElementById('stage').innerHTML;
+    (potPage.includes('六维测量表 · AI 分析') && potPage.includes('sixdim-form'))
+      ? ok('目标维度详情页：展示六维测量表 AI 分析（未分析时给入口）') : bad('目标维度详情页缺少 AI 分析块');
+
+    /* 证据输入页：录入 + 我的「1」 */
+    IPM.app.go('evidence-input', '');
+    const evPage = document.getElementById('stage').innerHTML;
+    ['ev-input', '录入你的代表作', '上传文件', 'evFile', '我的「1」· 填写页', '提交', 'ev-submit-all'].forEach((k) => {
+      if (!evPage.includes(k)) bad('证据输入页缺少：' + k);
+    });
+    (evPage.includes('ev-input') && evPage.includes('录入你的代表作') && evPage.includes('上传文件')
+      && evPage.includes('我的「1」· 填写页') && evPage.includes('ev-submit-all'))
+      ? ok('证据输入页：录入代表作 + 我的「1」+ 底部提交') : bad('证据输入页不完整');
+    (!evPage.includes('data-act="ev-voice"') && !evPage.includes('也可以把图片') && !evPage.includes('去完整档案页'))
+      ? ok('证据输入页：已删除语音按钮 / 拖拽提示 / 去完整档案页按钮') : bad('证据输入页仍有多余控件');
+
+    /* 证据输入字段必须同步到 onboarding（否则填完首页仍提示） */
+    (() => {
+      try {
+        const st = IPM.store.state;
+        st.onboarding = st.onboarding || {};
+        st.onboarding.evidence = {};
+        st.profile = st.profile || {};
+        st.profile.one = {};
+        const fn = IPM.views['evidence-input'].inputs['ev1-one'];
+        const ctx = { state: st, data: (k) => (k === 'k' ? 'done' : ''), toast() {} };
+        fn({ value: '测试代表作' }, ctx);
+        const okSync = st.onboarding.evidence.done === '测试代表作';
+        delete st.onboarding.evidence.done;
+        return okSync;
+      } catch (e) { return false; }
+    })() ? ok('证据输入字段同步到 onboarding（填完首页不再提示）') : bad('证据输入未同步 onboarding');
+
+    /* 他证：只有一个输入框 */
+    ((evPage.match(/data-act="ev1-testimony"/g) || []).length === 1 && !/data-act="ev1-ty"/.test(evPage))
+      ? ok('他证板块下方只放一个输入框') : bad('他证不是单输入框');
+
+    /* 所有输入框右侧语音按钮（五问 5 + 他证 1 + 一句话 1 = 7） */
+    ((evPage.match(/data-act="ev1-voice"/g) || []).length >= 7)
+      ? ok('输入框右侧均带语音按钮（五问 / 他证 / 一句话）') : bad('语音按钮数量不足');
+
+    /* 三项自检可勾选 */
+    ((evPage.match(/data-act="ev1-check"/g) || []).length === 3)
+      ? ok('三项自检改为可勾选按钮（3 个）') : bad('自检不可勾选');
+
+    /* 证据柜页：三块 */
+    IPM.app.go('evidence', '');
+    const vault = document.getElementById('stage').innerHTML;
+    (vault.includes('证据链（按 seq 排列）') && !vault.includes('材料库') && !vault.includes('配额仪表'))
+      ? ok('证据柜页：只保留证据链（材料库 / 配额仪表已删除）') : bad('证据柜页板块不符');
+    (vault.includes('xg-grid') && vault.includes('xg-card') && vault.includes('href="#/work/'))
+      ? ok('证据柜：每条证据都是与 IP 主页作品板块完全一致的小红书卡片') : bad('证据柜展示方式缺失');
+    (!vault.includes('ev-row') && !vault.includes('ev-list') && !vault.includes('ev-gal'))
+      ? ok('证据柜页不再有折叠行 / 旧卡片网格（核验与哈希链已迁到作品详情页）') : bad('证据柜页仍有旧列表');
+    (!vault.includes('哈希链完整性')) ? ok('已删除「哈希链完整性（自证）」板块') : bad('哈希链自证板块未删除');
+
+    /* 六维新版：兴趣标签 + 人格 AI 对话 */
+    IPM.app.go('dim', 'interest');
+    const di = document.getElementById('stage').innerHTML;
+    (di.includes('六维测量表模块') && di.includes('② 兴趣') && di.includes('编辑'))
+      ? ok('维度详情 = 六维测量表模块：显示已填兴趣 + 编辑按钮') : bad('维度模块卡缺失');
+    IPM.store.patch((s) => { s.ui.dimEdit = { interest: true }; });
+    IPM.app.go('dim', 'interest');
+    const diEdit = document.getElementById('stage').innerHTML;
+    (diEdit.includes('dim-interest-text')) ? ok('点「编辑」后出现兴趣输入框（可重填）') : bad('兴趣输入框缺失');
+    IPM.store.patch((s) => { s.ui.dimEdit = {}; });
+    IPM.app.go('dim', 'persona');
+    const dp = document.getElementById('stage').innerHTML;
+    (dp.includes('六维测量表模块') && !dp.includes('采信记录') && !dp.includes('仪器读数'))
+      ? ok('维度详情：已删除仪器读数 / 采信记录 / 证据要求 / 判据 / AI 诊断 / 角色映射')
+      : bad('维度详情仍有应删除的板块');
+
+    /* IP 主页 · 概览：雷达 → 五指数 → 陷阱库 */
+    IPM.app.go('profile', '');
+    const homeOv = document.getElementById('stage').innerHTML;
+    const sixNames = ['IP形象', '兴趣', '技能', '人格', '资源', '目标'];
+    const lackName = sixNames.filter((k) => !homeOv.includes(k));
+    (!lackName.length) ? ok('六维雷达在 IP 主页概览：IP形象 · 兴趣 · 技能 · 人格 · 资源 · 目标') : bad('主页雷达缺少：' + lackName.join(', '));
+    ((homeOv.match(/href="#\/dim\//g) || []).length >= 6) ? ok('雷达每个维度都可点击（≥6 个 #/dim/<id> 链接）') : bad('雷达维度链接不足');
+    ((homeOv.match(/class="vals"/g) || []).length >= 6
+      && (homeOv.match(/class="v-validity"/g) || []).length >= 6
+      && (homeOv.match(/class="v-quantity"/g) || []).length >= 6
+      && (homeOv.match(/class="v-quality"/g) || []).length >= 6)
+      ? ok('三个分数写在雷达图每个概念旁边（蓝 / 绿 / 红各一串数字）') : bad('雷达概念旁缺少三项分数');
+    (!homeOv.includes('ipg-rad-legs') && !homeOv.includes('ipg-rad-info'))
+      ? ok('分数不再单独成板块（已从雷达下方列表移除）') : bad('雷达下方仍有单独的分数列表');
+    (!homeOv.includes('全部功能入口') && !homeOv.includes('ipg-enter'))
+      ? ok('IP 主页已删除「全部功能入口」板块') : bad('「全部功能入口」仍在');
+    (!homeOv.includes('ipg-sec">证据库'))
+      ? ok('IP 主页概览已删除「证据库」板块') : bad('概览仍有「证据库」板块');
+
+    const sub2Home = document.getElementById('subnav2').innerHTML;
+    (sub2Home.length === 0) ? ok('IP 主页不再显示「我的主页 / 填写档案」两个二级标签') : bad('IP 主页仍有二级标签：' + sub2Home.slice(0, 80));
+
+    /* 社交账号 + 档案完整度已删除 */
+    (!homeOv.includes('ipg-social') && !homeOv.includes('ipg-side-stat') && !homeOv.includes('档案完整度'))
+      ? ok('IP 主页已删除：小红书/抖音/B站/微信小程序 社交链接 + 档案完整度') : bad('主页仍有社交账号或档案完整度');
+
+    /* 作品：主页下方的小红书卡片（已无独立标签页、无上传入口） */
+    IPM.app.go('profile', '');
+    const worksHtml = document.getElementById('stage').innerHTML;
+    (worksHtml.includes('作品 · 来自证据柜') && !worksHtml.includes('prof-upload') && !worksHtml.includes('pfFile'))
+      ? ok('作品区：呈现证据柜内容（上传材料入口已删除）') : bad('作品区结构不符');
+    (!!(IPM.views.work && typeof IPM.views.work.render === 'function'))
+      ? ok('作品详情页已注册（#/work/<证据ID>）') : bad('作品详情页缺失');
+    (() => {
+      const ev = (IPM.store.state.evidence || [])[0];
+      if (!ev) return false;
+      IPM.store.patch((s) => {
+        s.assets = s.assets || [];
+        if (!s.assets.some((a) => a.evidenceId === ev.id)) {
+          s.assets.push({ key: 'test-work-key', evidenceId: ev.id, kind: 'image', mime: 'image/png', name: '测试作品.png' });
+        }
+      });
+      IPM.app.go('profile', '');
+      const h = document.getElementById('stage').innerHTML;
+      IPM.app.go('work', ev.id);
+      const d = document.getElementById('stage').innerHTML;
+      return h.includes('xg-card') && h.includes('href="#/work/') && d.includes('作品详情') && d.includes('返回作品');
+    })() ? ok('全部作品按小红书卡片排（图片/标题/简介/上传时间），点击进入作品详情页') : bad('作品卡片或详情页跳转缺失');
+    (() => {
+      const ev = (IPM.store.state.evidence || [])[0];
+      if (!ev) return false;
+      IPM.app.go('work', ev.id);
+      const d = document.getElementById('stage').innerHTML;
+      const acts = (IPM.views.work.actions) || {};
+      return d.includes('证据链与核验') && d.includes('data-act="ev-verify"') && d.includes('data-act="ev-void"')
+        && d.includes('data-act="ev-correct"') && typeof acts['ev-verify'] === 'function'
+        && typeof acts['ev-void'] === 'function' && typeof acts['ev-correct'] === 'function';
+    })() ? ok('作品详情页承载核验 / 更正 / 作废（处理函数已挂到 #/work 视图）') : bad('详情页缺少证据操作');
+
+    /* 2026-12-12 新增：二维码 / 顶部左右排版 / 作品在概览下方 / 小红书式详情 */
+    IPM.app.go('profile', '');
+    const home2 = document.getElementById('stage').innerHTML;
+    (home2.includes('data-act="prof-qr"') && home2.includes('显示 IP 主页二维码'))
+      ? ok('IP 主页右上角有二维码按钮') : bad('IP 主页缺少二维码按钮');
+    (home2.includes('ipg-hero-id') && home2.includes('ipg-hero-meta') && !home2.includes('ipg-cols'))
+      ? ok('IP 主页顶部：左头像 + 名称，右侧地址 / 邮箱 / 微信等') : bad('IP 主页顶部不是左右排版');
+    (home2.includes('作品 · 来自证据柜') && home2.includes('xg-card') && home2.indexOf('ipgRadar') < home2.indexOf('作品 · 来自证据柜'))
+      ? ok('作品区在概览（雷达）下方') : bad('作品区不在概览下方');
+    (() => {
+      const ev = (IPM.store.state.evidence || [])[0];
+      if (!ev) return false;
+      IPM.app.go('work', ev.id);
+      const d = document.getElementById('stage').innerHTML;
+      return d.includes('xhs-detail') && d.includes('xhs-media') && d.includes('xhs-side') && d.includes('上传于');
+    })() ? ok('作品详情页为小红书内容页排版（左图右文）') : bad('作品详情页排版未更新');
+    IPM.app.go('profile', '');
+
+    /* 档案：已从标签页改成主页里的独立板块（作品上方） */
+    IPM.app.go('profile', '');
+    const archHtml = document.getElementById('stage').innerHTML;
+    (archHtml.includes('ipg-archive') && archHtml.includes('ipg-arch-groups') && archHtml.includes('去填写 / 修改档案')
+      && archHtml.includes('data-view="profile-edit"') && !archHtml.includes('href="#/profile-edit"'))
+      ? ok('档案板块：完整度条 + 分组字段 + 去填写 / 导出（不再是标签页）') : bad('档案板块缺失');
+
+    /* 第三轮：档案删除「代表作与一句话」；导出改为图片或 PDF */
+    (!archHtml.includes('代表作与一句话') && archHtml.includes('导出档案为图片或 PDF') && !archHtml.includes('导出档案 JSON'))
+      ? ok('档案板块：已删除「代表作与一句话」分组，导出按钮改为「导出档案为图片或 PDF」') : bad('档案板块第三轮改动未生效');
+    (typeof IPM.views.profile.actions['prof-export-img'] === 'function'
+      && typeof IPM.views.profile.actions['prof-export-pdf'] === 'function')
+      ? ok('导出档案：图片（PNG）与 PDF 两个动作已注册') : bad('导出动作缺失');
+
+    /* 第三轮：代表作（最多 3 个 · 卡片右上红色徽标 · 在证据柜 / 证据输入里设置） */
+    (() => {
+      const st = IPM.store.state;
+      const evs = (st.evidence || []).slice(0, 4);
+      if (evs.length < 4) return false;
+      const keep = st.featured;
+      st.featured = [evs[0].id, evs[1].id];
+      IPM.app.go('profile', '');
+      const home = document.getElementById('stage').innerHTML;
+      const badges = (home.match(/class="xg-feat"/g) || []).length;
+      IPM.app.go('evidence', '');
+      const vaultHtml = document.getElementById('stage').innerHTML;
+      const inVault = vaultHtml.includes('代表作设置') && vaultHtml.includes('data-act="feat-toggle"')
+        && (vaultHtml.match(/class="xg-feat"/g) || []).length === 2;
+      IPM.app.go('evidence-input', '');
+      const inputHtml = document.getElementById('stage').innerHTML;
+      const inInput = inputHtml.includes('代表作设置') && inputHtml.includes('data-act="feat-toggle"');
+      /* 第 4 个必须被拒绝（上限 3） */
+      const fn = IPM.views.evidence.actions['feat-toggle'];
+      const origToast = IPM.ui.toast;
+      let warned = false;
+      IPM.ui.toast = (m, kind) => { if (kind === 'warn') warned = true; };
+      st.featured = [evs[0].id, evs[1].id, evs[2].id];
+      fn(null, { state: st, data: (k) => (k === 'id' ? evs[3].id : null), toast() { } });
+      IPM.ui.toast = origToast;
+      const blocked = warned && st.featured.length === 3;
+      st.featured = keep;
+      IPM.store.save();
+      return badges === 2 && inVault && inInput && blocked;
+    })() ? ok('代表作：卡片右上角红色徽标 + 证据柜 / 证据输入可设置 + 上限 3 个') : bad('代表作功能不完整');
+
+
+    /* 证据页：我的「1」· 填写页（引导卡结构） */
+    IPM.app.go('evidence', '');
+    const evOne = evPage;
+    const needOne = ['我的「1」· 填写页', '过去 12 个月真做完的事', '他证', '压成一句话', '三项自检'];
+    const lackOne = needOne.filter((k) => !evOne.includes(k));
+    (!lackOne.length) ? ok('「我的 1」填写板：五问 / 他证 / 一句话 / 三项自检') : bad('填写板缺少：' + lackOne.join(', '));
+
+    const five = ['过去 12 个月真做完的事', '我做起来什么事情比别人快', '有人主动找我要过什么', '能拿出什么证据', '被找过几次'];
+    const lackFive = five.filter((k) => !evOne.includes(k));
+    (!lackFive.length) ? ok('「我的 1」为 5 个输入框（文字/语音），不再是选择题') : bad('五问缺少：' + lackFive.join(', '));
+    ((evOne.match(/data-act="ev1-one"/g) || []).length === 5) ? ok('五问共 5 个输入框，均已绑定写回') : bad('五问输入框数量不是 5');
+    ((evOne.match(/data-act="ev1-voice"/g) || []).length >= 7) ? ok('输入框语音按钮齐全（含他证/一句话）') : bad('语音按钮数量不足');
+
+    /* 填写板与档案同源：改一行要能写回 profile */
+    const p0 = state.profile;
+    const before = (p0.materials[0] || {}).what;
+    p0.materials[0].what = '测试：给工坊做 3 套纹样';
+    IPM.store.save();
+    (state.profile.materials[0].what === '测试：给工坊做 3 套纹样') ? ok('填写板与 IP 档案同源（同一份 state.profile）') : bad('填写板未写回档案');
+    p0.materials[0].what = before; IPM.store.save();
+
+    /* 档案采集页 */
+    IPM.app.go('profile-edit', '');
+    const edit = document.getElementById('stage').innerHTML;
+    (edit.includes('填写我的个人 IP 档案') && edit.includes('五问') && edit.includes('一件代表作')
+      && edit.includes('prof-work-pick') && edit.includes('上传代表作图片'))
+      ? ok('档案采集页：基本信息 / 五问 / 一件代表作（含上传图片）') : bad('档案采集页结构缺失');
+    (!edit.includes('素材三栏') && !edit.includes('授权与核验') && !edit.includes('压成一句话'))
+      ? ok('档案采集页已删除：素材三栏 / 授权与核验 / 压成一句话') : bad('档案采集页仍有应删除板块');
+    /* IP 社区：9 个分类标签 + 按点赞/粉丝排名 + 点账号进公开主页 */
+    IPM.app.go('collection', '');
+    const colHtml = document.getElementById('stage').innerHTML;
+    const cats = ['运动', '兴趣', '技能', '娱乐', '生活', '知识', '职场', '穿搭', '萌宠'];
+    const lackCat = cats.filter((k) => !colHtml.includes(k));
+    (!lackCat.length && (colHtml.match(/class="col-row/g) || []).length >= 3)
+      ? ok('IP 社区：9 个分类标签 + 账号列表') : bad('IP 社区缺少：' + lackCat.join(', '));
+    (colHtml.includes('按点赞') && colHtml.includes('按粉丝') && /href="#\/public\/u\d+"/.test(colHtml))
+      ? ok('IP 社区：按点赞 / 粉丝排名，账号可点进公开主页') : bad('IP 社区排名或跳转缺失');
+    (colHtml.includes('🥇')) ? ok('IP 社区：列表显示排名奖牌') : bad('IP 社区排名标记缺失');
+    (document.getElementById('subnav2').innerHTML.length === 0)
+      ? ok('IP 社区：进入后只显示列表（无「IP 集合 / 公开主页」二级标签）') : bad('IP 社区仍有二级标签');
+    (() => {
+      const C = IPM.data.collection;
+      const empty = C.CATS.filter((c) => !C.list(c.id).length);
+      return empty.length === 0;
+    })() ? ok('IP 社区：每个分类都有演示账号（新增分类不空）') : bad('有分类没有任何账号');
+
+    IPM.app.go('public', 'u04');
+    const pubHtml = document.getElementById('stage').innerHTML;
+    (pubHtml.includes('ipg-hero') && pubHtml.includes('pubRadar') && pubHtml.includes('ipg-archive')
+      && pubHtml.includes('xg-card') && pubHtml.includes('粉丝') && pubHtml.includes('返回 IP 社区'))
+      ? ok('账号主页：与我的 IP 主页同一套排版（顶部左右 → 雷达 → 档案 → 作品卡片）') : bad('公开主页结构缺失');
+    (() => {
+      IPM.app.go('profile', '');
+      const mine = document.getElementById('stage').innerHTML;
+      const skeleton = ['ipg-hero-id', 'ipg-hero-meta', 'ipg-radar', 'dim-radar-flex', 'radar-rules', 'ipg-archive', 'xg-grid'];
+      return skeleton.every((k) => mine.includes(k) && pubHtml.includes(k));
+    })() ? ok('所有账号主页与我的主页共用同一套骨架（逐个板块类名一致）') : bad('账号主页与我的主页排版不一致');
+    (() => {
+      IPM.app.go('pubwork', 'u04.0');
+      const d = document.getElementById('stage').innerHTML;
+      return d.includes('xhs-detail') && d.includes('xhs-media') && d.includes('xhs-side') && d.includes('返回主页');
+    })() ? ok('账号作品详情页：与我的作品详情同一套小红书内容页排版') : bad('账号作品详情页缺失');
+
+    /* 六维雷达：有效性 / 数量 / 质量 融合 */
+    IPM.app.go('dims', '');
+    const dimsRadar = document.getElementById('stage').innerHTML;
+    (dimsRadar.includes('作品融合分') && dimsRadar.includes('有效性') && dimsRadar.includes('数量') && dimsRadar.includes('质量'))
+      ? ok('体检雷达：融合作品有效性 / 信息数量 / 信息质量') : bad('体检雷达未融合三指标');
+    IPM.app.go('profile', '');
+    const homeRadar = document.getElementById('stage').innerHTML;
+    (homeRadar.includes('六维融合分') && homeRadar.includes('有效性') && homeRadar.includes('数量') && homeRadar.includes('质量'))
+      ? ok('主页雷达：每个维度显示有效性 / 数量 / 质量 + 融合分') : bad('主页雷达未融合三指标');
+    const legendOk = (h) => h.includes('radar-rules') && h.includes('rr-line validity')
+      && h.includes('rr-line quantity') && h.includes('rr-line quality');
+    const legendPlain = (h) => !h.includes('三条线分别代表') && !h.includes('rr-hd') && !h.includes('rr-note')
+      && !h.includes('已核证据占比') && !h.includes('线越靠外分数越高');
+    const linesOk = (h) => h.includes('s-line s-validity') && h.includes('s-line s-quantity') && h.includes('s-line s-quality');
+    (linesOk(dimsRadar) && linesOk(homeRadar) && linesOk(pubHtml))
+      ? ok('三处雷达（体检 / IP 主页 / 公开主页）都画了蓝=有效性、绿=数量、红=质量三条线') : bad('有雷达图没画三条线');
+    (legendOk(dimsRadar) && legendOk(homeRadar) && legendOk(pubHtml))
+      ? ok('每张雷达旁边都有三条线的颜色图例') : bad('雷达图例缺失');
+    (legendPlain(dimsRadar) && legendPlain(homeRadar) && legendPlain(pubHtml))
+      ? ok('图例只留「线 + 名称」，没有解释性文字') : bad('图例仍有解释性文字');
+    IPM.app.go('sixdim-form', '');
+    const sdfHtml = document.getElementById('stage').innerHTML;
+    (sdfHtml.includes('sdf-skill-upload') && sdfHtml.includes('上传技能作品') && sdfHtml.includes('证据柜'))
+      ? ok('六维测量表：技能下方有上传按钮，文件同步证据柜') : bad('技能上传入口缺失');
+
+    /* 每个注册视图都必须能在导航里被找到（dim 走 alias；overview 已废弃） */
+    const inNav = new Set(nav.allViews());
+    const offline = ['dim', 'overview', 'profile-edit', 'materials', 'storage', 'decompose', 'onboarding', 'studio', 'collab', 'fourbody', 'workflow', 'failure', 'principles', 'audit', 'settings', 'work', 'public', 'pubwork'];
+    const orphan = Object.keys(IPM.views).filter((id) => !inNav.has(id) && !offline.includes(id));
+    (!orphan.length) ? ok(`全部 ${Object.keys(IPM.views).length} 个视图已归档（创作页 + 拆解子页 + 画布 + 性价比明细已下线）`) : bad('有视图不在导航树内：' + orphan.join(', '));
+    (!prof.includes('href="#/profile-edit"')) ? ok('IP 主页入口已删除（档案填写页仍可从其他位置进入）') : bad('IP 主页仍有功能入口');
+    (nav.locate('dim').section.id === 'dims') ? ok('视图 dim 正确归属「体检」板块') : bad('dim 归属错误');
+    (IPM.resolveView('overview') === 'dims') ? ok('旧链接 #/overview 自动重定向到体检') : bad('#/overview 未重定向');
+    (IPM.views.writing === undefined) ? ok('写作板块已下线（无 writing 视图）') : bad('writing 视图仍存在');
+    /* 渲染结果：Dock 4 项、各标签板块栏数量正确 */
+    IPM.app.go('dims', '');
+    const dock3 = document.getElementById('dock').innerHTML;
+    nav.TABS.forEach((t) => {
+      const v = nav.defaultView(t.id);
+      const okMap = IPM.views[IPM.resolveView(v)] && dock3.includes('href="#/' + v + '"') && dock3.includes('data-view="' + v + '"');
+      okMap ? ok(`dock 链接映射：${t.name} → #/${v}`) : bad(`dock 链接映射异常：${t.name} → ${v}`);
+    });
+    (dock3.split('<a ').length - 1 === 4) ? ok('底部 Dock 渲染 4 个入口：个人 IP 页 / 证据库 / IP 体检 / IP 社区') : bad('Dock 入口数不是 4：' + (dock3.split('<a ').length - 1));
+    const dockOrder = (dock3.match(/href="#\/(profile|sixdim-form|dims|collection)"/g) || []).join(',');
+    (dockOrder === 'href="#/profile",href="#/sixdim-form",href="#/dims",href="#/collection"')
+      ? ok('Dock 顺序：个人 IP 页 → 证据库 → IP 体检 → IP 社区（社区在体检右侧）') : bad('Dock 顺序异常：' + dockOrder);
+    const sub1 = document.getElementById('subnav').innerHTML;
+    (sub1.split('class="s-chip').length - 1 === 3) ? ok('「IP 体检」板块栏 3 个板块（体检/拆解/规划）') : bad('IP 体检板块栏数量异常');
+    IPM.app.go('collection', '');
+    (document.getElementById('subnav').innerHTML.split('class="s-chip').length - 1 === 1) ? ok('「IP 社区」板块栏 1 个板块') : bad('IP 社区板块栏数量异常');
+    IPM.app.go('evidence', '');
+    (document.getElementById('subnav').innerHTML.split('class="s-chip').length - 1 === 3) ? ok('「证据库」板块栏 3 个板块（证据输入 / 证据柜 / 六维测量表）') : bad('数据库板块栏数量异常');
+    /* 主页入口仍能直达全部功能页 */
+    IPM.app.go('profile', '');
+    const homeHtml = document.getElementById('stage').innerHTML;
+    (!homeHtml.includes('全部功能入口') && !homeHtml.includes('ipg-enter-grid'))
+      ? ok('IP 主页不再有「全部功能入口」网格') : bad('IP 主页仍有功能入口网格');
+    (['studio', 'collab', 'fourbody', 'workflow', 'failure', 'principles', 'audit', 'settings', 'canvas', 'index-calc', 'indices'].every((v) => !homeHtml.includes('href="#/' + v + '"')))
+      ? ok('IP 主页不再有已删页面入口（创作页 / 画布 / 性价比明细）') : bad('主页仍有已删页面入口');
+  }
+}
+
+/* -------------------------------------------------- 第四轮（2026-12-12） */
+group('11. 第四轮：主页去顶部标签 / 信息列表简化 / 雷达通栏 / 前三件代表作 / 12 道 MBTI / 社区标签单行');
+if (state) {
+  const themeCss = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+
+  /* 1. 主页顶部黑色「个人 IP 页」标签已删除 */
+  IPM.app.go('profile', '');
+  const subEl = document.getElementById('subnav');
+  (subEl.style.display === 'none' && subEl.innerHTML === '')
+    ? ok('IP 主页顶部黑色「个人 IP 页」标签已删除（板块栏隐藏且为空）') : bad('IP 主页顶部标签仍在：' + subEl.style.display + ' / ' + subEl.innerHTML);
+
+  /* 2. 个人信息列表：每行不要背景，只留左图标 + 右信息 */
+  (/\.ipg-meta li\{\s*background:transparent; border-radius:0; padding:0;/.test(themeCss)
+    && /\.ipg-meta li \.ipg-ico\{\s*background:transparent; border-radius:0; padding:0;/.test(themeCss))
+    ? ok('个人信息列表：每行无背景，只留左侧图标 + 右侧信息') : bad('个人信息列表仍有背景');
+
+  /* 3. 六维雷达：卡片形式（上下左右都有间距），造型与其他卡片一致 */
+  (/\.ipg-card\.ipg-radar, \.dims-radar-card\{\s*background:linear-gradient\(160deg, var\(--radar-1\) 0%, var\(--radar-2\) 100%\);\s*border-color:transparent; border-radius:var\(--r-m\)/.test(themeCss)
+    && /\.ipg-card\.ipg-radar\{ margin-top:12px; \}/.test(themeCss)
+    && !/\.ipg-card\.ipg-radar, \.dims-radar-card\{\s*width:100vw/.test(themeCss))
+    ? ok('六维雷达：卡片形式，上下左右都有间距，造型与其他卡片一致') : bad('雷达未恢复卡片形式');
+
+  /* 4. 作品区前三个作品右上角有红色「代表作」标签 */
+  const profHtml = document.getElementById('stage').innerHTML;
+  const featN = (profHtml.match(/class="xg-feat"/g) || []).length;
+  (featN === 3) ? ok('IP 主页作品区：前 3 个作品右上角有红色「代表作」标签') : bad('代表作标签数量应为 3，实际 ' + featN);
+  (/<span class="xg-feat" title="代表作">/.test(profHtml) && /\.xg-feat\{[^}]*background:var\(--red\); color:#fff/.test(themeCss))
+    ? ok('代表作标签为红色背景 + 白色字体') : bad('代表作标签样式不是红底白字');
+  /* 手动设置过之后按用户选的来 */
+  const PP = IPM.profilePage;
+  const beforeIds = PP.featuredIds(state).slice();
+  IPM.store.patch((s) => { s.featured = [state.evidence[state.evidence.length - 1].id]; });
+  const afterIds = PP.featuredIds(IPM.store.state).slice();
+  (afterIds.length === 1 && afterIds[0] === state.evidence[state.evidence.length - 1].id)
+    ? ok('手动设置代表作后按用户选的来（默认前三个只作初始值）') : bad('手动代表作未生效：' + afterIds.join(','));
+  IPM.store.patch((s) => { delete s.featured; });
+  (PP.featuredIds(IPM.store.state).join(',') === beforeIds.join(','))
+    ? ok('清掉手动设置后回到默认前三个') : bad('默认代表作未恢复');
+
+  /* 4b. 顶部数据通栏：粉丝 / 点赞 / 作品数，每项 = 图标 + 数据 */
+  (/\.ipg-stats\{[^}]*width:100vw[^}]*margin:4px calc\(50% - 50vw\) 0/.test(themeCss))
+    ? ok('顶部数据通栏：左右无边距，撑到页面左右边缘') : bad('数据通栏样式缺失');
+  const statN = (profHtml.match(/class="ipg-stat"/g) || []).length;
+  const statTxt = (profHtml.match(/<span class="ipg-stat"[^>]*>.*?<\/span>/g) || []).map((s) => s.replace(/<[^>]*>/g, '').trim());
+  (statN === 3 && statTxt.length === 3 && statTxt[2] === '作品' + (state.evidence || []).length)
+    ? ok(`顶部数据通栏：粉丝 / 点赞 / 作品数三项（图标 + 文字 + 数据，作品数 ${(state.evidence || []).length}）`) : bad('数据通栏项数或内容不对：' + JSON.stringify(statTxt));
+
+  /* 5. 六维测量表：12 道 MBTI（四个维度各 3 道），多数票定字母 */
+  IPM.app.go('sixdim-form', '');
+  const sdfHtml = document.getElementById('stage').innerHTML;
+  const optN = (sdfHtml.match(/data-act="sdf-mbti"/g) || []).length;
+  const qN = (sdfHtml.match(/class="sdf-q"/g) || []).length;
+  (optN === 24 && qN === 12) ? ok('六维测量表：12 道 MBTI（24 个选项）') : bad(`MBTI 题数异常：${qN} 题 / ${optN} 选项`);
+  const SF = IPM.sixdimForm;
+  (SF.MBTI.length === 12 && SF.MBTI.filter((m) => m.dim === 'EI').length === 3
+    && SF.MBTI.filter((m) => m.dim === 'SN').length === 3
+    && SF.MBTI.filter((m) => m.dim === 'TF').length === 3
+    && SF.MBTI.filter((m) => m.dim === 'JP').length === 3)
+    ? ok('MBTI 四个维度各 3 道（E/I · S/N · T/F · J/P）') : bad('MBTI 维度分布不对');
+  const f1 = { mbti: { q1: 'E', q2: 'E', q3: 'I', q4: 'S', q5: 'N', q6: 'S', q7: 'T', q8: 'F', q9: 'T', q10: 'J', q11: 'J', q12: 'P' } };
+  (SF.mbtiType(f1) === 'ESTJ') ? ok('MBTI 计分：每个维度取多数票（ESTJ）') : bad('MBTI 多数票计分错误：' + SF.mbtiType(f1));
+  const f2 = { mbti: { q1: 'E', q2: 'I', q3: 'E', q4: 'N', q5: 'N', q6: 'S', q7: 'F', q8: 'F', q9: 'T', q10: 'P', q11: 'P', q12: 'J' } };
+  (SF.mbtiType(f2) === 'ENFP') ? ok('MBTI 计分：平票时按惯例取前一个字母（ENFP）') : bad('MBTI 平票规则错误：' + SF.mbtiType(f2));
+  (SF.mbtiType({ mbti: { q1: 'E' } }) === 'E' && SF.mbtiDone({ mbti: { q1: 'E' } }) === false)
+    ? ok('MBTI 没答完的维度留空，不硬凑类型') : bad('MBTI 未答完时的处理不对');
+
+  /* 6. IP 社区：分类标签单行可左右拖动；账号主页与林小满主页同一套样式 */
+  IPM.app.go('collection', '');
+  (/\.col-view \.col-tags\{[^}]*flex-wrap:nowrap[^}]*overflow-x:auto/.test(themeCss)
+    && /\.col-view \.col-tags \.col-tag\{ flex:none; \}/.test(themeCss))
+    ? ok('IP 社区分类标签：只排一行，可左右拖动 / 横滑') : bad('分类标签仍会折成多行');
+  (typeof IPM.views.collection.mount === 'function') ? ok('IP 社区分类标签已挂拖动滚动（mount）') : bad('缺少拖动滚动 mount');
+  const acc = IPM.data.collection.byId('u25');
+  IPM.app.go('public', 'u25');
+  const pubHtml = document.getElementById('stage').innerHTML;
+  const pubSub = document.getElementById('subnav');
+  (pubSub.style.display === 'none' && pubSub.innerHTML === '')
+    ? ok('账号主页同样不显示顶部黑色板块标签（与林小满主页一致）') : bad('账号主页仍有顶部标签');
+  ((pubHtml.match(/class="xg-feat"/g) || []).length === Math.min(3, acc.works.length))
+    ? ok('账号主页：前 3 个作品右上角同样有红色「代表作」标签') : bad('账号主页代表作标签数量不对');
+  (pubHtml.includes('ipg-hero') && pubHtml.includes('ipg-meta') && pubHtml.includes('ipg-radar') && pubHtml.includes('ipg-archive'))
+    ? ok('账号主页与林小满主页共用同一套骨架（顶部左右 → 雷达 → 档案 → 作品）') : bad('账号主页骨架与主页不一致');
+  const pubStatN = (pubHtml.match(/class="ipg-stat"/g) || []).length;
+  (pubStatN === 3) ? ok('账号主页同样有顶部数据通栏（粉丝 / 点赞 / 作品数）') : bad('账号主页数据通栏项数不对：' + pubStatN);
+
+  /* 7. 账号主页档案：与林小满主页同两组同行名，缺的显示「—」 */
+  const pubGt = (pubHtml.match(/class="ipg-arch-gt">([^<]*)</g) || []).map((s) => s.replace(/.*">|</g, ''));
+  const pubKeys = (pubHtml.match(/class="ipg-kv"><span>([^<]*)</g) || []).map((s) => s.replace(/.*<span>|</g, ''));
+  (pubGt.join('/') === '基本信息/五问'
+    && pubKeys.join('/') === '姓名/身份/学院 / 专业/你是谁/做什么/怎么做/能提供什么/如何联系')
+    ? ok('账号主页档案：与林小满主页同两组同行名（基本信息 / 五问）') : bad('账号主页档案分组未对齐：' + pubGt.join('/') + ' | ' + pubKeys.join('/'));
+  (pubHtml.includes('ipg-arch-prog') && /完整度 \d+% · 必填未完成 \d+ 项/.test(pubHtml))
+    ? ok('账号主页档案：完整度条与提示格式与林小满主页一致') : bad('账号主页档案缺完整度条或提示格式不一致');
+  (pubHtml.includes('<b>—</b>')) ? ok('账号主页档案：演示账号没有的项显示「—」，不编造内容') : bad('账号主页档案未用「—」占位');
+
+  /* 8. 「设为代表作」按钮改为绿色底 */
+  IPM.app.go('evidence-input', '');
+  const evIn = document.getElementById('stage').innerHTML;
+  (/class="btn green"\s+data-act="feat-toggle"/.test(evIn) && /\.btn\.green\{ background:var\(--green\)/.test(themeCss))
+    ? ok('证据输入页「设为代表作」按钮：绿色底（不再是黑色）') : bad('「设为代表作」按钮未改绿底');
+}
+
+/* -------------------------------------------------- 第六轮（2026-12-12） */
+group('12. 第六轮：冷蓝白设计规范 / 数据通栏加文字 + 去背景 + 贴近个人信息板块');
+if (state) {
+  const themeCss6 = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+  const tokensCss = fs.readFileSync(path.join(APP, 'css/tokens.css'), 'utf8');
+
+  /* 1. 设计令牌换成冷蓝白 */
+  (/--bg:\s*#f4f7fd/.test(tokensCss) && /--accent:\s*#2f6fed/.test(tokensCss)
+    && /--ink:\s*#0b1220/.test(tokensCss) && /--radar-1:\s*#1b2a4a/.test(tokensCss)
+    && /--r:\s*24px/.test(tokensCss))
+    ? ok('设计令牌已换成冷蓝白（画布 #f4f7fd · 主色蓝 #2f6fed · 近黑藏青 #0b1220 · 雷达深藏青 · 大卡 24px）')
+    : bad('设计令牌未换成冷蓝白');
+
+  /* 2. 暖米绿硬编码已清干净 */
+  (!/168,220,111|a8dc6f|f2f5e4|e3f3c8/.test(themeCss6) && !/168,220,111|a8dc6f|f2f5e4/.test(tokensCss))
+    ? ok('theme.css / tokens.css 里已无暖米绿硬编码颜色') : bad('仍有暖米绿硬编码颜色');
+
+  /* 3. 主按钮蓝 / 深色按钮近黑 / 绿色按钮用语义绿 */
+  (/--btn-primary:\s*#2f6fed/.test(tokensCss) && /\.btn\.ink\{ background:var\(--ink\)/.test(themeCss6)
+    && /\.btn\.green\{ background:var\(--green\)/.test(themeCss6))
+    ? ok('按钮层级：主按钮蓝 #2f6fed · 深色按钮近黑 · 绿色按钮用语义绿') : bad('按钮配色层级不对');
+
+  /* 4. 六维雷达卡：深藏青渐变（不再是纯近黑） */
+  (/\.ipg-card\.ipg-radar, \.dims-radar-card\{\s*background:linear-gradient\(160deg, var\(--radar-1\) 0%, var\(--radar-2\) 100%\)/.test(themeCss6))
+    ? ok('六维雷达卡改为深藏青渐变（#1b2a4a → #0d1626）') : bad('雷达卡不是深藏青渐变');
+
+  /* 5. 顶部数据通栏：图标旁加文字 */
+  IPM.app.go('profile', '');
+  const profHtml6 = document.getElementById('stage').innerHTML;
+  const statSpans = profHtml6.match(/<span class="ipg-stat"[^>]*>.*?<\/span>/g) || [];
+  const statLabels = statSpans.map((s) => (s.match(/class="ipg-stat-lb">([^<]*)</) || [])[1]);
+  const orderOk = statSpans.every((s) => s.indexOf('ipg-stat-lb') > -1 && s.indexOf('<b>') > s.indexOf('ipg-stat-lb'));
+  (statLabels.join('/') === '粉丝/点赞/作品' && orderOk)
+    ? ok('顶部三项图标旁已加文字：粉丝 / 点赞 / 作品（顺序 = 图标 → 文字 → 数值）') : bad('图标旁文字不对：' + statLabels.join('/'));
+
+  /* 6. 数据通栏去掉背景色 */
+  (/\.ipg-stats\{[^}]*background:transparent[^}]*\}/.test(themeCss6) && !/\.ipg-stats\{[^}]*background:var\(--tint/.test(themeCss6))
+    ? ok('数据通栏已去掉背景色（透明，不再是绿色块）') : bad('数据通栏仍有背景色');
+
+  /* 7. 数据通栏与上方个人信息板块更近 */
+  (/\.ipg-stats\{[^}]*margin:4px calc\(50% - 50vw\) 0/.test(themeCss6))
+    ? ok('数据通栏与上方个人信息板块的间距已缩小（16px → 4px）') : bad('数据通栏间距未缩小');
+
+  /* 8. 其他页面的个人 IP 页（账号主页）样式一致 */
+  IPM.app.go('public', 'u25');
+  const pubHtml6 = document.getElementById('stage').innerHTML;
+  const pubLabels = (pubHtml6.match(/<span class="ipg-stat"[^>]*>.*?<\/span>/g) || [])
+    .map((s) => (s.match(/class="ipg-stat-lb">([^<]*)</) || [])[1]);
+  (pubLabels.join('/') === '粉丝/点赞/作品' && pubHtml6.includes('ipg-stats'))
+    ? ok('账号主页的数据通栏同样带文字标签、无背景（与林小满主页一致）') : bad('账号主页数据通栏样式不一致：' + pubLabels.join('/'));
+
+  /* 9. 进度条 / 完整度条改主色蓝填充 */
+  (/\.bar > i\{ background:var\(--accent\)/.test(themeCss6) && /\.ipg-arch-bar i\{ background:var\(--accent\)/.test(themeCss6))
+    ? ok('进度条与档案完整度条改为主色蓝填充') : bad('进度条填充色未改');
+
+  /* 10. 回归：社区分类标签点击必须能切换列表
+     （指针捕获只能在「开始拖动后」做；在 pointerdown 里捕获会把 click 目标改成容器，按钮收不到点击） */
+  const colMount = String(IPM.views.collection.mount);
+  const iDown = colMount.indexOf("'pointerdown'");
+  const iMove = colMount.indexOf("'pointermove'");
+  const downBody = iDown > -1 && iMove > iDown ? colMount.slice(iDown, iMove) : '';
+  const moveBody = iMove > -1 ? colMount.slice(iMove) : '';
+  (!/setPointerCapture/.test(downBody) && /setPointerCapture/.test(moveBody))
+    ? ok('社区分类标签：pointerdown 不捕获指针（拖动开始后才捕获），点击能正常切换列表')
+    : bad('社区分类标签：pointerdown 里就捕获指针，点击会失效');
+}
+
+/* ------------------------------------------------------------------ 汇总 */
+console.log(`\n${C.bold}结果：${fails === 0 ? C.green + 'PASS' : C.red + 'FAIL'}${C.reset}  ${fails} 失败 / ${warns} 警告 / ${views.length} 个视图`);
+if (fails) process.exit(1);

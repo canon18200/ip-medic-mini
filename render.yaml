@@ -1,0 +1,14 @@
+﻿services:
+  - type: web
+    name: ip-medic
+    runtime: python
+    plan: starter                 # 免费档也行，但重启会丢 /data；要持久化需挂 disk（paid）
+    buildCommand: "pip install --no-cache-dir -r requirements.txt || true"
+    startCommand: "python server.py --port $PORT --data-dir /var/data"
+    envVars:
+      - key: IPM_ADMIN_PASS
+        generateValue: true       # 自动生成管理员密码（在 Render 控制台可见）
+    disk:
+      name: ipmedic-data
+      mountPath: /var/data
+      sizeGB: 1

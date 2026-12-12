@@ -1,0 +1,15 @@
+{
+  "name": "IP-MEDIC · 个人 IP 矩阵体检与孵化系统",
+  "short_name": "IP-MEDIC",
+  "description": "把个人 IP 打造从凭感觉变成可计算、可留痕、可判定",
+  "lang": "zh-CN",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF6EB",
+  "theme_color": "#0B1C24",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

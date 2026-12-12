@@ -1,0 +1,25 @@
+﻿# IP-MEDIC · Fly.io 部署（前后端同一进程）
+app = "ip-medic"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  IPM_DATA_DIR = "/data"
+
+[[mounts]]
+  source = "ipmedic_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

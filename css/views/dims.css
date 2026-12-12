@@ -1,0 +1,282 @@
+/* ============================================================================
+   IP-MEDIC v2 · views/dims.css — 「体检」板块（合并版：原总览 + 六维列表）
+   + 单维工作台（dim 详情）
+   设计：浅色新主题。只用 :root 令牌（--card/--card-2/--line/--text/--accent/
+   --red/--amber/--green 及对应 -soft、--r/--r-s/--r-pill/--sp-*），不硬编码颜色。
+   ========================================================================== */
+
+/* ---------------------------------------------------------- ① 雷达（首屏） */
+.dims-radar-card .card-bd{display:grid;gap:12px;padding-top:12px}
+.dim-radar-wrap{display:flex;justify-content:center;padding:2px 0}
+.dim-radar-wrap .chart{max-width:330px}
+
+.dims-badges{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 8px}
+.dims-badge-num{font-size:26px;font-weight:700;line-height:1;letter-spacing:-.02em;color:var(--text)}
+.dims-badge-num small{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:1px;font-weight:500}
+.dims-badge-l{font-size:10px;letter-spacing:.04em;color:var(--muted);text-transform:uppercase}
+.dims-chip{
+  display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;
+  border-radius:var(--r-pill);border:1px solid var(--line-2);background:var(--card-2);
+  font-size:11.5px;color:var(--muted);white-space:nowrap;
+}
+.dims-chip b{font-family:var(--mono);color:var(--text);font-weight:600}
+
+/* 六维图例：每维一个小瓦片（点=状态色，数字=充实度） */
+.dims-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media (min-width:560px){ .dims-legend{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.dims-lg{
+  display:flex;align-items:center;gap:6px;min-height:34px;padding:6px 9px;min-width:0;
+  border:1px solid var(--line-2);border-radius:var(--r-s);background:var(--card-2);
+  font-size:11.5px;color:var(--text-2);text-decoration:none;
+}
+.dims-lg:active{background:var(--card)}
+.dims-lg-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dims-lg b{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text);flex:none}
+
+/* ------------------------------------------------------ ② 结论与整改清单 */
+.dims-vstrip{
+  display:grid;gap:5px;padding:12px 13px;border-radius:var(--r-s);
+  border-left:3px solid var(--green);background:var(--green-soft);
+}
+.dims-vstrip.tone-red{border-left-color:var(--red);background:var(--red-soft)}
+.dims-vstrip.tone-amber{border-left-color:var(--amber);background:var(--amber-soft)}
+.dims-vs-top{display:flex;align-items:baseline;gap:8px}
+.dims-vs-k{font-size:10px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.dims-vs-v{font-size:20px;font-weight:700;line-height:1.1;letter-spacing:-.01em;color:var(--green)}
+.dims-vstrip.tone-red .dims-vs-v{color:var(--red)}
+.dims-vstrip.tone-amber .dims-vs-v{color:var(--text)}
+.dims-vs-note{font-size:12.5px;line-height:1.55;color:var(--text-2)}
+
+.dims-alerts{display:grid;margin-top:10px;border:1px solid var(--line-2);border-radius:var(--r-s);overflow:hidden}
+.dims-alert{padding:11px 12px}
+.dims-alert .rt{gap:8px}
+.dims-alert .rt .t{color:var(--text);text-decoration:none;font-size:13px;line-height:1.45}
+.dims-alert .rt .t:hover{text-decoration:underline}
+.dims-alert-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px;font-size:11.5px}
+.dims-alert-ft a{color:var(--accent);text-decoration:none}
+
+/* ------------------------------------------------------------- ③ 六维卡片 */
+.dim-tile{border-radius:var(--r);text-decoration:none;color:inherit}
+.dim-tile .card-bd{display:grid;gap:5px;padding:13px}
+.dim-tile .dm-name{font-size:15px;font-weight:650;line-height:1.3;letter-spacing:-.01em}
+.dim-tile:active{background:var(--card-2)}
+
+/* --------------------------------- ④⑤ 两列卡（指数/指标、四体/六周） */
+.mix-cols2{display:grid;gap:var(--sp-3);grid-template-columns:minmax(0,1fr)}
+@media (min-width:760px){
+  .mix-cols2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+}
+
+/* 四项指标 */
+.dims-metrics{display:grid}
+.dims-metric{padding:8px 0;border-bottom:1px solid var(--line-2)}
+.dims-metric:last-child{border-bottom:0}
+.dims-metric .li-t{font-size:13px}
+
+/* 四体阶段条 */
+.dims-stages{display:flex;align-items:flex-start;gap:2px}
+.dims-stage{display:grid;place-items:center;gap:5px;flex:0 0 auto;width:min(58px,23vw);text-align:center}
+.dims-stage-dot{
+  width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  font-family:var(--mono);font-size:11px;font-weight:600;
+  border:1px solid var(--line-3);color:var(--muted);background:var(--card-2);
+}
+.dims-stage.done .dims-stage-dot{background:var(--green);border-color:var(--green);color:var(--on-ink)}
+.dims-stage.now .dims-stage-dot{background:var(--accent);border-color:var(--accent);color:var(--on-ink);box-shadow:var(--sh-1)}
+.dims-stage-n{font-size:10px;line-height:1.2;color:var(--muted)}
+.dims-stage.now .dims-stage-n{color:var(--text);font-weight:600}
+.dims-stage-line{flex:1 1 auto;height:2px;margin-top:12px;min-width:4px;border-radius:1px;background:var(--line-2)}
+
+/* 六周格子 */
+.dims-weeks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.dims-week{display:grid;gap:2px;padding:7px 3px;border-radius:var(--r-s);background:var(--card-2);border:1px solid var(--line-2);text-align:center;min-width:0}
+.dims-week-n{font-family:var(--mono);font-size:10px;color:var(--muted);line-height:1}
+.dims-week-t{font-size:9px;line-height:1.15;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dims-week.done{background:var(--green-soft);border-color:transparent}
+.dims-week.done .dims-week-n,.dims-week.done .dims-week-t{color:var(--green)}
+.dims-week.now{background:var(--accent);border-color:transparent}
+.dims-week.now .dims-week-n,.dims-week.now .dims-week-t{color:var(--on-ink)}
+.dims-week.red{background:var(--red-soft);border-color:transparent}
+.dims-week.red .dims-week-n,.dims-week.red .dims-week-t{color:var(--red)}
+
+/* --------------------------------------------------------- ⑥ 验收三件事 */
+.dims-accs{display:grid;gap:8px}
+@media (min-width:820px){ .dims-accs{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.dims-acc{
+  display:grid;gap:4px;padding:12px;min-height:var(--tap);
+  border:1px solid var(--line-2);border-radius:var(--r-s);background:var(--card-2);
+  color:inherit;text-decoration:none;
+}
+.dims-acc:active{background:var(--card)}
+.dims-acc-t{font-size:13.5px;font-weight:600;line-height:1.35;color:var(--text)}
+.dims-acc-go{font-size:11.5px;color:var(--accent)}
+
+/* ------------------------------------------------------------ ⑧ 快捷入口 */
+.dims-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dims-quick-i{
+  display:grid;place-items:center;gap:3px;min-height:var(--tap);padding:9px 4px;
+  border:1px solid var(--line-2);border-radius:var(--r-s);background:var(--card-2);
+  font-size:11.5px;color:var(--text-2);text-align:center;text-decoration:none;
+}
+.dims-quick-i .mono{font-size:15px;font-weight:600;color:var(--accent);font-family:var(--mono)}
+.dims-quick-i:active{background:var(--card)}
+
+/* --------------------------------------------------------- 单维工作台 */
+.self-row{display:grid;gap:6px;padding:9px 0;border-bottom:1px solid var(--line-2)}
+.self-row:last-child{border-bottom:0}
+.self-row .li-t{font-size:13px;line-height:1.5}
+.self-row .seg{max-width:100%}
+
+.req-line{display:flex;align-items:flex-start;gap:9px;padding:9px 0;border-bottom:1px solid var(--line-2)}
+.req-line:last-child{border-bottom:0}
+.req-line .dot{margin-top:6px}
+
+/* 判定口径图例 */
+.legend{display:grid;gap:8px}
+.legend .item{
+  padding:12px;border:1px solid var(--line-2);border-left:3px solid var(--green);
+  border-radius:var(--r-s);background:var(--card-2);
+}
+.legend .item.amber{border-left-color:var(--amber)}
+.legend .item.red{border-left-color:var(--red)}
+.legend .item .k{font-size:10px;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+.legend .item .t{font-size:12.5px;line-height:1.55;color:var(--text-2);margin-top:3px}
+.legend .item .t b{color:var(--text)}
+@media (min-width:700px){ .legend{grid-template-columns:repeat(3,minmax(0,1fr))} }
+
+/* AI 拦截输出（只用令牌色） */
+.code.ai-blocked{border-color:var(--red);background:var(--red-soft);color:var(--red)}
+
+/* ---- 6 个「方向」淡色（2026-11 新色板）：六维卡片按维度着色 ---- */
+.dims-home .grid6 > .dim-tile:nth-child(1){background:var(--c1)}
+.dims-home .grid6 > .dim-tile:nth-child(2){background:var(--c2)}
+.dims-home .grid6 > .dim-tile:nth-child(3){background:var(--c3)}
+.dims-home .grid6 > .dim-tile:nth-child(4){background:var(--c4)}
+.dims-home .grid6 > .dim-tile:nth-child(5){background:var(--c5)}
+.dims-home .grid6 > .dim-tile:nth-child(6){background:var(--c6)}
+.dims-home .grid6 > .dim-tile{border-color:transparent}
+
+
+/* 兴趣标签 / 人格 AI（2026-11-25） */
+.dim-tags{ display:flex; flex-wrap:wrap; gap:8px; }
+.dim-tag{
+  height:30px; padding:0 12px; border-radius:999px;
+  border:1px solid var(--line); background:var(--card-2); color:var(--text-2);
+  font-size:12.5px; cursor:pointer;
+}
+.dim-tag:hover{ border-color:var(--accent); color:var(--text); }
+.dim-tag.on{ background:var(--accent-soft); border-color:transparent; color:var(--accent-ink); font-weight:600; }
+.dim-tag-add{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+
+
+/* 雷达图例说明（2026-11-25） */
+.dims-radar-note{
+  margin-top:10px; font-size:11.5px; line-height:1.6; color:var(--muted);
+  border-top:1px dashed var(--line); padding-top:8px;
+}
+.dims-radar-note b{ color:var(--text-2); font-weight:600; }
+
+/* 体检页：雷达卡已移到 IP 主页，这里只留一个入口卡 */
+.card.dims-moved{ border-style:dashed; }
+.card.dims-moved .card-bd{ padding:12px 16px; }
+
+
+/* 体检页：3 条 IP 方向建议 + 结论问题标题（2026-11-30） */
+.dims-dir-say{ font-size:13px; line-height:1.7; color:var(--text); margin-bottom:10px; }
+.dims-dir-list{ display:grid; gap:8px; }
+.dims-dir-i{ display:grid; grid-template-columns:32px minmax(0,1fr) auto; gap:12px;
+  align-items:start; padding:10px 12px; border:1px solid var(--line); border-radius:var(--r-s);
+  background:var(--card-2); }
+.dims-dir-no{ font-family:var(--mono); font-size:12px; color:var(--accent-ink); background:var(--accent-soft);
+  border-radius:6px; padding:2px 6px; text-align:center; }
+.dims-dir-i b{ font-size:13px; color:var(--text); }
+.dims-dir-go{ font-size:11.5px; color:var(--accent); text-decoration:none; align-self:center; }
+
+.dims-alert-titles{ display:grid; gap:4px; }
+.dims-alert-t{ display:flex; align-items:center; gap:8px; padding:7px 2px;
+  border-bottom:1px dashed var(--line-2); text-decoration:none; color:var(--text-2); font-size:12.5px; }
+.dims-alert-t:last-child{ border-bottom:0; }
+.dims-alert-t b{ color:var(--text); font-weight:600; }
+.dims-alert-t .tiny{ margin-left:auto; }
+.dims-alert-t:hover b{ color:var(--accent); }
+
+
+/* IP 主页：六维雷达 ↔ 你适合做哪一类 IP 间距（2026-12-02） */
+.dims-dir{ margin:18px 0 20px; }
+
+
+/* 方向卡：匹配指数（2026-12-02） */
+.dims-dir-i{ grid-template-columns:32px minmax(0,1fr) auto auto; }
+.dims-dir-match{ display:grid; justify-items:end; gap:2px; min-width:64px; }
+.dims-dir-match b{ font-size:17px; line-height:1.1; color:var(--accent); font-weight:750; }
+.dims-dir-match i{ font-style:normal; font-size:9.5px; color:var(--muted); }
+.dims-dir-bar{ display:block; width:64px; height:4px; border-radius:3px; background:var(--line);
+  overflow:hidden; margin-top:2px; }
+.dims-dir-bar em{ display:block; height:100%; background:var(--accent); }
+
+/* 维度详情：我的兴趣 */
+.dim-interest .card-bd{ padding-top:12px; }
+.dim-detail .dim-tags{ display:flex; flex-wrap:wrap; gap:6px; }
+
+
+/* 维度详情 = 六维测量表模块（2026-12-02） */
+.dim-mod .card-bd{ padding-top:12px; }
+.dim-mod-val{ font-size:12.5px; line-height:1.65; color:var(--text-2); background:var(--card-2);
+  border:1px solid var(--line); border-radius:var(--r-s); padding:10px 12px; white-space:pre-wrap; }
+.dim-avatar{ display:flex; gap:12px; align-items:center; }
+.dim-avatar-img{ width:112px; aspect-ratio:3/4; border-radius:var(--r-s); border:1px solid var(--line);
+  background:var(--card-2); display:grid; place-items:center; overflow:hidden; font-size:11px; color:var(--muted); }
+.dim-avatar-img img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+
+/* 规划页（2026-12-02） */
+.plan-view .plan-dir{ background:var(--card-2); }
+.plan-dir-name{ font-size:17px; }
+.plan-dir-score{ text-align:right; min-width:110px; }
+.plan-dir-score b{ font-size:30px; line-height:1; color:var(--accent); }
+.plan-dir-score span{ font-size:10px; color:var(--muted); margin-left:4px; }
+.plan-dir-score .dims-dir-bar{ width:110px; margin:6px 0 2px auto; }
+.plan-form{ display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+.plan-form .field{ min-width:140px; }
+.plan-form .grow{ flex:1; min-width:240px; }
+.plan-summary{ font-size:13px; line-height:1.75; color:var(--text); margin-bottom:14px; }
+.plan-weeks{ display:grid; gap:10px; }
+.plan-week{ border:1px solid var(--line); border-radius:var(--r-s); padding:10px 12px; background:var(--card); }
+.plan-week-hd{ display:flex; gap:10px; align-items:baseline; margin-bottom:6px; }
+.plan-week-hd b{ font-size:12.5px; color:var(--accent); white-space:nowrap; }
+.plan-week-hd span{ font-size:12px; color:var(--text-2); }
+.plan-tasks{ margin:0; padding-left:18px; }
+.plan-tasks li{ font-size:12px; line-height:1.7; color:var(--text-2); }
+.plan-cols{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+.plan-sec-t{ font-size:11.5px; font-weight:600; color:var(--muted); margin-bottom:6px; }
+.plan-ev,.plan-risk{ margin:0; padding-left:18px; }
+.plan-ev li,.plan-risk li{ font-size:12px; line-height:1.7; color:var(--text-2); }
+.plan-first{ margin-top:14px; padding:10px 12px; border-radius:var(--r-s);
+  background:var(--accent-soft); border:1px solid rgba(47,129,247,.35); }
+.plan-first b{ font-size:12px; }
+.plan-first div{ font-size:12.5px; margin-top:4px; color:var(--text); }
+.plan-loading{ margin-top:8px; }
+@media (max-width:720px){ .plan-cols{ grid-template-columns:1fr; } }
+
+
+/* 规划页：未来几个月 / 几年（2026-12-02） */
+.plan-horizon{ font-size:12px; font-weight:700; letter-spacing:.08em; color:var(--accent-ink);
+  margin:14px 0 8px; }
+.plan-years{ display:grid; gap:10px; }
+.plan-year{ border:1px solid rgba(163,113,247,.35); border-radius:var(--r-s); padding:10px 12px;
+  background:rgba(163,113,247,.06); }
+.plan-year .plan-week-hd b{ color:#a371f7; }
+
+
+/* 雷达图例：每个维度一条关键输入（2026-12-02） */
+.dims-lg{ align-items:baseline; }
+.dims-lg-i{ font-style:normal; font-size:10.5px; color:var(--muted); flex:1; min-width:0;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* 「去规划」矩形按钮 */
+.dims-dir-go{ background:var(--accent); color:#fff; padding:6px 12px; border-radius:6px;
+  text-decoration:none; font-size:11.5px; font-weight:600; white-space:nowrap; align-self:center; }
+.dims-dir-go:hover{ background:#1f6fe0; color:#fff; }
+
+/* 六维雷达：三指标图例（2026-12-10） */
+.dims-lg-m{ display:block; font-style:normal; font-size:10px; color:var(--dim); margin-top:2px; }
