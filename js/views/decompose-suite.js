@@ -73,8 +73,7 @@
       .filter(Boolean).join(' + ') || '六维填写';
     return `<section class="card dv-opp-wrap">
       <div class="card-hd">
-        <h3>机会点</h3>
-        <span class="hint">按本次拆解内容计算 · 依据：${U.esc(source)}</span>
+        <h3>${ui.titleIc('机会点')}机会点</h3>
       </div>
       <div class="card-bd">
         <div class="grid2">
@@ -154,12 +153,6 @@
     const files = (v && v.files) || [];
 
     return `<div class="view">
-      ${ui.head({
-      eyebrow: 'IP 体检 · 拆解',
-      title: '已有 IP / 项目 / 账号：<em>上传材料，生成拆解报告</em>',
-      sub: '把账号主页、项目链接或一段描述粘进来（也可以直接上传截图 / 文档）；点「开始拆解」生成优势、不足与建议，报告下方给出机会点。'
-    })}
-
       <section class="card">
         <div class="card-bd">
           <div class="field"><span class="label">要拆的是什么<small>粘链接、账号名或一段描述都行</small></span>
@@ -184,7 +177,7 @@
       </section>
 
       ${v ? `<section class="card dv-report">
-        <div class="card-hd"><h3>拆解报告</h3><span class="hint">依据：你提供的描述${v.files.length ? ' + ' + v.files.length + ' 份材料' : ''}</span></div>
+        <div class="card-hd"><h3>${ui.titleIc('拆解报告')}拆解报告</h3></div>
         <div class="card-bd">
           <div class="grid2">
             <div>

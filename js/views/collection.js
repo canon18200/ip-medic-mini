@@ -19,11 +19,8 @@
 
   function tagBar(state) {
     const cur = currentCat(state);
-    const counts = C().counts();
     return `<div class="col-tags">
-      ${C().CATS.map((c) => `<button class="col-tag${c.id === cur ? ' on' : ''}" data-act="col-cat" data-id="${c.id}">
-        <span class="col-tag-ic">${c.icon}</span><b>${U.esc(c.name)}</b><i>${counts[c.id] || 0}</i>
-      </button>`).join('')}
+      ${C().CATS.map((c) => `<button class="col-tag${c.id === cur ? ' on' : ''}" data-act="col-cat" data-id="${c.id}">${U.esc(c.name)}</button>`).join('')}
     </div>`;
   }
 
@@ -59,17 +56,10 @@
 
   function collectionView(state) {
     const cat = currentCat(state);
-    const info = C().catOf(cat);
     const list = C().ranking(cat, currentSort(state));
     return `<div class="view col-view">
-      ${ui.head({
-      eyebrow: 'IP 社区 · 发现',
-      title: '看看同方向的人，<em>做到哪一步了</em>',
-      sub: '按 ' + C().CATS.map((c) => c.name).join(' / ') + ' 分类；列表按点赞或粉丝排名，点账号看完整 IP 主页。'
-    })}
       ${tagBar(state)}
       <div class="col-bar">
-        <div class="tiny dim">${U.esc(info ? info.desc : '')} · 共 ${list.length} 个账号</div>
         ${sortBar(state)}
       </div>
       <div class="col-list">${list.map((a, i) => row(state, a, i)).join('')}</div>
@@ -174,8 +164,6 @@
               return PP.archiveCard({
                 id: 'pubArchive',
                 title: '档案',
-                hint: `完整度 ${comp.pct}% · 必填未完成 ${comp.missing.length} 项`,
-                pct: comp.pct,
                 groups: PP.archiveGroups(acct),
                 actions: `<button class="ipg-btn primary" data-act="go" data-view="decompose-review">去拆解这个账号 →</button>
                   <a class="ipg-btn" href="#/collection">← 返回 IP 社区</a>`
@@ -183,7 +171,7 @@
             })()}
             ${PP.worksSection({
               title: '作品 · 代表作',
-              hint: a.works.length + ' 件 · 小红书卡片：图片 / 标题 / 简介 / 上传时间；点任意一张看完整内容',
+              hint: a.works.length + ' 件',
               cards: a.works.map((_, i) => accountWorkCard(PP, a, cat, i)),
               empty: ui.empty('这个账号还没有公开作品', '')
             })}
@@ -297,6 +285,25 @@
     icon: '人',
     render: (state, id) => publicView(state, id || ''),
     actions: {
+      'prof-arch-more'(el, ctx) {
+        const a = C().byId(ctx.param);
+        if (!a) return { render: false };
+        const cat = C().catOf(a.cat);
+        const acct = { name: a.name, role: cat ? cat.name : '', college: '', major: '', q1: a.tagline, q2: '', q3: '', q4: '', q5: '' };
+        const comp = IPM.data.profile.completeness(acct);
+        PP.openArchiveModal({
+          profile: acct,
+          groups: PP.archiveGroups(acct),
+          pct: comp.pct,
+          stats: [
+            ['users', a.fans, '粉丝'],
+            ['heart', a.likes, '点赞'],
+            ['grid', a.works.length, '作品']
+          ],
+          editable: false
+        });
+        return { render: false };
+      },
       'pub-copy'(el, ctx) {
         const a = C().byId(ctx.param);
         if (!a) return { render: false };

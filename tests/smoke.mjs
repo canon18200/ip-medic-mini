@@ -366,8 +366,9 @@ if (state) {
     /* 拆解：只保留「已有 IP」——上传 + 开始拆解 → 报告 + 机会点 */
     IPM.app.go('decompose-review', '');
     const rev = document.getElementById('stage').innerHTML;
-    (rev.includes('已有 IP') && rev.includes('开始拆解') && rev.includes('dvFile') && rev.includes('上传材料'))
-      ? ok('拆解 · 已有 IP：输入 / 上传材料 + 开始拆解') : bad('已有 IP 页结构缺失');
+    (rev.includes('要拆的是什么') && rev.includes('开始拆解') && rev.includes('dvFile') && rev.includes('上传材料')
+      && !/<div class="head"/.test(rev))
+      ? ok('拆解页：顶部说明已删，页面直接从「要拆的是什么」开始') : bad('拆解页结构缺失');
     (rev.includes('dv-opp-wrap')) ? bad('未生成报告前不应出现机会点块') : ok('未生成报告前不显示机会点');
     IPM.store.patch((s) => {
       s.decompose = s.decompose || {};
@@ -377,8 +378,8 @@ if (state) {
     const rep = document.getElementById('stage').innerHTML;
     (rep.includes('拆解报告') && rep.includes('优势') && rep.includes('不足') && rep.includes('建议') && rep.includes('dv-opp-wrap'))
       ? ok('开始拆解后生成拆解报告，报告下方接机会点') : bad('拆解报告/机会点缺失');
-    (rep.includes('按本次拆解内容计算') && rep.includes('与拆解材料中的'))
-      ? ok('机会点按拆解材料内容计算（含关键词匹配依据）') : bad('机会点仍是固定数据');
+    (rep.includes('机会点来自本次拆解材料中的关键词') && rep.includes('与拆解材料中的'))
+      ? ok('机会点按拆解材料内容计算（依据说明在卡片正文，标题右侧不再放解释文案）') : bad('机会点依据说明缺失');
     const need5 = ['性价比', '潜力指数', '成长指数', '市场指数', '风险指数'];
     const lackIdx = need5.filter((k) => !rep.includes(k));
     (!lackIdx.length && rep.includes('dv-idx')) ? ok('拆解报告包含五个指数（性价比/潜力/成长/市场/风险）') : bad('报告缺少指数：' + lackIdx.join(', '));
@@ -386,9 +387,10 @@ if (state) {
     /* 规划：拆解之后的标签；方向卡「去规划」；生成按钮 */
     IPM.app.go('plan', 'visual');
     const planPage = document.getElementById('stage').innerHTML;
-    (planPage.includes('IP 打造规划') && planPage.includes('匹配指数') && planPage.includes('生成规划') && planPage.includes('plan-gen')
-      && planPage.includes('你在这个方向想做的具体事情') && !planPage.includes('plan-weeks'))
-      ? ok('规划页：按方向展示 + 匹配指数 + AI 生成按钮') : bad('规划页结构缺失');
+    (planPage.includes('已选方向') && planPage.includes('匹配指数') && planPage.includes('生成规划') && planPage.includes('plan-gen')
+      && planPage.includes('你在这个方向想做的具体事情') && !planPage.includes('plan-weeks')
+      && !/<div class="head"/.test(planPage))
+      ? ok('规划页：顶部说明已删，页面直接从「已选方向」开始 + 匹配指数 + AI 生成按钮') : bad('规划页结构缺失');
 
     /* 主页待填页面列表：onboardingStatus 必须可用且能区分两个页面 */
     (() => {
@@ -420,8 +422,10 @@ if (state) {
     const dbchips = document.getElementById('subnav').innerHTML;
     ((dbchips.match(/class="s-chip/g) || []).length === 3 && /六维测量表/.test(dbchips))
       ? ok('数据库：证据输入 / 证据柜 / 六维测量表 三个同级标签') : bad('六维测量表未与证据柜同级');
-    (document.getElementById('stage').innerHTML.includes('把自己做完的事写进来'))
-      ? ok('证据输入副标题：把自己做完的事写进来') : bad('副标题未更新');
+    (function(){
+      const h = document.getElementById('stage').innerHTML;
+      return h.includes('录入你的代表作') && !/<div class="head"/.test(h);
+    })() ? ok('证据输入页：顶部说明已删，页面直接从「录入你的代表作」开始') : bad('证据输入页顶部未精简');
     IPM.app.go('sixdim-form', '');
     const sdf = document.getElementById('stage').innerHTML;
     ((['IP 形象', '兴趣', '技能', '人格', '资源', '职业目标', '人生目标'].filter((k) => !sdf.includes(k))).length === 0
@@ -489,8 +493,9 @@ if (state) {
     /* 证据柜页：三块 */
     IPM.app.go('evidence', '');
     const vault = document.getElementById('stage').innerHTML;
-    (vault.includes('证据链（按 seq 排列）') && !vault.includes('材料库') && !vault.includes('配额仪表'))
-      ? ok('证据柜页：只保留证据链（材料库 / 配额仪表已删除）') : bad('证据柜页板块不符');
+    (vault.includes('ev-filters') && !vault.includes('证据链（按 seq 排列）') && !vault.includes('材料库') && !vault.includes('配额仪表')
+      && !/<div class="head"/.test(vault))
+      ? ok('证据柜页：顶部说明与「证据链」板块标题已删，选项列表置顶') : bad('证据柜页板块不符');
     (vault.includes('xg-grid') && vault.includes('xg-card') && vault.includes('href="#/work/'))
       ? ok('证据柜：每条证据都是与 IP 主页作品板块完全一致的小红书卡片') : bad('证据柜展示方式缺失');
     (!vault.includes('ev-row') && !vault.includes('ev-list') && !vault.includes('ev-gal'))
@@ -593,9 +598,9 @@ if (state) {
     /* 档案：已从标签页改成主页里的独立板块（作品上方） */
     IPM.app.go('profile', '');
     const archHtml = document.getElementById('stage').innerHTML;
-    (archHtml.includes('ipg-archive') && archHtml.includes('ipg-arch-groups') && archHtml.includes('去填写 / 修改档案')
-      && archHtml.includes('data-view="profile-edit"') && !archHtml.includes('href="#/profile-edit"'))
-      ? ok('档案板块：完整度条 + 分组字段 + 去填写 / 导出（不再是标签页）') : bad('档案板块缺失');
+    (archHtml.includes('ipg-archive') && archHtml.includes('ipg-arch-groups') && archHtml.includes('查看完整档案')
+      && !archHtml.includes('href="#/profile-edit"'))
+      ? ok('档案板块：五问 + 「查看完整档案」（编辑 / 导出移入弹窗）') : bad('档案板块缺失');
 
     /* 第三轮：档案删除「代表作与一句话」；导出改为图片或 PDF */
     (!archHtml.includes('代表作与一句话') && archHtml.includes('导出档案为图片或 PDF') && !archHtml.includes('导出档案 JSON'))
@@ -749,7 +754,7 @@ if (state) {
     const sub1 = document.getElementById('subnav').innerHTML;
     (sub1.split('class="s-chip').length - 1 === 3) ? ok('「IP 体检」板块栏 3 个板块（体检/拆解/规划）') : bad('IP 体检板块栏数量异常');
     IPM.app.go('collection', '');
-    (document.getElementById('subnav').innerHTML.split('class="s-chip').length - 1 === 1) ? ok('「IP 社区」板块栏 1 个板块') : bad('IP 社区板块栏数量异常');
+    (document.getElementById('subnav').innerHTML.split('class="s-chip').length - 1 === 0) ? ok('「IP 社区」顶部不再显示黑色板块按钮') : bad('IP 社区顶部仍有板块按钮');
     IPM.app.go('evidence', '');
     (document.getElementById('subnav').innerHTML.split('class="s-chip').length - 1 === 3) ? ok('「证据库」板块栏 3 个板块（证据输入 / 证据柜 / 六维测量表）') : bad('数据库板块栏数量异常');
     /* 主页入口仍能直达全部功能页 */
@@ -847,48 +852,51 @@ if (state) {
   const pubStatN = (pubHtml.match(/class="ipg-stat"/g) || []).length;
   (pubStatN === 3) ? ok('账号主页同样有顶部数据通栏（粉丝 / 点赞 / 作品数）') : bad('账号主页数据通栏项数不对：' + pubStatN);
 
-  /* 7. 账号主页档案：与林小满主页同两组同行名，缺的显示「—」 */
+  /* 7. 账号主页档案：与林小满主页一致（主页只显示基本信息，五问在扩展弹层里） */
   const pubGt = (pubHtml.match(/class="ipg-arch-gt">([^<]*)</g) || []).map((s) => s.replace(/.*">|</g, ''));
   const pubKeys = (pubHtml.match(/class="ipg-kv"><span>([^<]*)</g) || []).map((s) => s.replace(/.*<span>|</g, ''));
-  (pubGt.join('/') === '基本信息/五问'
-    && pubKeys.join('/') === '姓名/身份/学院 / 专业/你是谁/做什么/怎么做/能提供什么/如何联系')
-    ? ok('账号主页档案：与林小满主页同两组同行名（基本信息 / 五问）') : bad('账号主页档案分组未对齐：' + pubGt.join('/') + ' | ' + pubKeys.join('/'));
-  (pubHtml.includes('ipg-arch-prog') && /完整度 \d+% · 必填未完成 \d+ 项/.test(pubHtml))
-    ? ok('账号主页档案：完整度条与提示格式与林小满主页一致') : bad('账号主页档案缺完整度条或提示格式不一致');
+  (pubGt.join('/') === '五问'
+    && pubKeys.join('/') === '你是谁/做什么/怎么做/能提供什么/如何联系'
+    && /data-act="prof-arch-more"/.test(pubHtml) && pubHtml.includes('查看完整档案'))
+    ? ok('账号主页档案：只显示五问 + 「查看完整档案」（与个人 IP 页一致）') : bad('账号主页档案分组未对齐：' + pubGt.join('/') + ' | ' + pubKeys.join('/'));
+  (typeof IPM.profilePage.openArchiveModal === 'function')
+    ? ok('账号主页档案：完整档案改为居中弹窗 openArchiveModal') : bad('账号主页档案缺居中弹窗');
   (pubHtml.includes('<b>—</b>')) ? ok('账号主页档案：演示账号没有的项显示「—」，不编造内容') : bad('账号主页档案未用「—」占位');
 
   /* 8. 「设为代表作」按钮改为绿色底 */
   IPM.app.go('evidence-input', '');
   const evIn = document.getElementById('stage').innerHTML;
-  (/class="btn green"\s+data-act="feat-toggle"/.test(evIn) && /\.btn\.green\{ background:var\(--green\)/.test(themeCss))
+  (/class="btn green"\s+data-act="feat-toggle"/.test(evIn) && /\.btn\.green\{ background:var\(--accent-2\)/.test(themeCss))
     ? ok('证据输入页「设为代表作」按钮：绿色底（不再是黑色）') : bad('「设为代表作」按钮未改绿底');
 }
 
 /* -------------------------------------------------- 第六轮（2026-12-12） */
-group('12. 第六轮：冷蓝白设计规范 / 数据通栏加文字 + 去背景 + 贴近个人信息板块');
+group('12. 第六轮 + 第七轮：设计规范落地 / 数据通栏加文字 + 去背景 + 贴近个人信息板块');
 if (state) {
   const themeCss6 = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
   const tokensCss = fs.readFileSync(path.join(APP, 'css/tokens.css'), 'utf8');
 
-  /* 1. 设计令牌换成冷蓝白 */
-  (/--bg:\s*#f4f7fd/.test(tokensCss) && /--accent:\s*#2f6fed/.test(tokensCss)
-    && /--ink:\s*#0b1220/.test(tokensCss) && /--radar-1:\s*#1b2a4a/.test(tokensCss)
-    && /--r:\s*24px/.test(tokensCss))
-    ? ok('设计令牌已换成冷蓝白（画布 #f4f7fd · 主色蓝 #2f6fed · 近黑藏青 #0b1220 · 雷达深藏青 · 大卡 24px）')
-    : bad('设计令牌未换成冷蓝白');
+  /* 1. 设计令牌：活力奶油绿 + 近黑 + 鲜艳点缀 */
+  (/--bg:\s*#f2f7df/.test(tokensCss) && /--accent-2:\s*#a8dc6f/.test(tokensCss)
+    && /--accent:\s*#57a832/.test(tokensCss) && /--ink:\s*#141414/.test(tokensCss)
+    && /--radar-1:\s*#1f1f1f/.test(tokensCss) && /--r:\s*24px/.test(tokensCss)
+    && /--orange:\s*#f59e6b/.test(tokensCss) && /--pink:\s*#f7c9d6/.test(tokensCss))
+    ? ok('设计令牌：活力奶油绿画布 #f2f7df · 青柠 #a8dc6f · 可读绿 #57a832 · 近黑 #141414 · 橙/粉/蓝点缀')
+    : bad('设计令牌未换成活力奶油绿 + 近黑');
 
-  /* 2. 暖米绿硬编码已清干净 */
-  (!/168,220,111|a8dc6f|f2f5e4|e3f3c8/.test(themeCss6) && !/168,220,111|a8dc6f|f2f5e4/.test(tokensCss))
-    ? ok('theme.css / tokens.css 里已无暖米绿硬编码颜色') : bad('仍有暖米绿硬编码颜色');
+  /* 2. 上一版的冷蓝白硬编码已清干净 */
+  (!/2f6fed|f4f7fd|0b1220|1b2a4a/.test(themeCss6) && !/2f6fed|f4f7fd|0b1220|1b2a4a/.test(tokensCss))
+    ? ok('theme.css / tokens.css 里已无上一版冷蓝白硬编码颜色') : bad('仍有冷蓝白硬编码颜色');
 
-  /* 3. 主按钮蓝 / 深色按钮近黑 / 绿色按钮用语义绿 */
-  (/--btn-primary:\s*#2f6fed/.test(tokensCss) && /\.btn\.ink\{ background:var\(--ink\)/.test(themeCss6)
-    && /\.btn\.green\{ background:var\(--green\)/.test(themeCss6))
-    ? ok('按钮层级：主按钮蓝 #2f6fed · 深色按钮近黑 · 绿色按钮用语义绿') : bad('按钮配色层级不对');
+  /* 3. 按钮层级：主按钮近黑 / 深色按钮近黑 / 绿色按钮活力青柠 */
+  (/--btn-primary:\s*#141414/.test(tokensCss) && /\.btn\.ink\{ background:var\(--ink\)/.test(themeCss6)
+    && /\.btn\.green\{ background:var\(--accent-2\)/.test(themeCss6))
+    ? ok('按钮层级：主按钮近黑 #141414 · 深色按钮近黑 · 绿色按钮活力青柠') : bad('按钮配色层级不对');
 
-  /* 4. 六维雷达卡：深藏青渐变（不再是纯近黑） */
-  (/\.ipg-card\.ipg-radar, \.dims-radar-card\{\s*background:linear-gradient\(160deg, var\(--radar-1\) 0%, var\(--radar-2\) 100%\)/.test(themeCss6))
-    ? ok('六维雷达卡改为深藏青渐变（#1b2a4a → #0d1626）') : bad('雷达卡不是深藏青渐变');
+  /* 4. 六维雷达卡：近黑渐变（活力主题下的深色雷达底） */
+  (/\.ipg-card\.ipg-radar, \.dims-radar-card\{\s*background:linear-gradient\(160deg, var\(--radar-1\) 0%, var\(--radar-2\) 100%\)/.test(themeCss6)
+    && /--radar-1:\s*#1f1f1f/.test(tokensCss) && /--radar-2:\s*#0c0c0c/.test(tokensCss))
+    ? ok('六维雷达卡为近黑渐变（#1f1f1f → #0c0c0c）') : bad('雷达卡渐变令牌不对');
 
   /* 5. 顶部数据通栏：图标旁加文字 */
   IPM.app.go('profile', '');
@@ -929,6 +937,121 @@ if (state) {
   (!/setPointerCapture/.test(downBody) && /setPointerCapture/.test(moveBody))
     ? ok('社区分类标签：pointerdown 不捕获指针（拖动开始后才捕获），点击能正常切换列表')
     : bad('社区分类标签：pointerdown 里就捕获指针，点击会失效');
+}
+
+/* -------------------------------------------------- 第七轮（2026-12-12） */
+group('13. 第七轮：活力主题 / 板块标题图标 / 档案折叠为五问弹层 / 社区页顶部精简 / 去掉顶部导航栏');
+if (state) {
+  const themeCss7 = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+  const tokensCss7 = fs.readFileSync(path.join(APP, 'css/tokens.css'), 'utf8');
+
+  /* 1. 板块标题带图标（标题左侧一个 emoji） */
+  IPM.app.go('dims', '');
+  const dimsHtml7 = document.getElementById('stage').innerHTML;
+  const icN = (dimsHtml7.match(/class="hd-ic"/g) || []).length;
+  (icN >= 2) ? ok(`板块标题已加图标（体检页 ${icN} 个标题图标）`) : bad('板块标题没有图标：' + icN);
+
+  /* 2. 标题右侧不再有解释性文字 */
+  (!dimsHtml7.includes('点维度进入工作台') && !dimsHtml7.includes('底部 4 个标签页'))
+    ? ok('标题右侧的解释性文字已去掉（计数 / 编号仍保留）') : bad('标题右侧仍有解释性文字');
+
+  /* 3. 个人 IP 页档案：只显示五问 + 「查看完整档案」；完整档案是居中弹窗 */
+  IPM.app.go('profile', '');
+  const profHtml7 = document.getElementById('stage').innerHTML;
+  const archGt = (profHtml7.match(/class="ipg-arch-gt">([^<]*)/g) || []).map((s) => s.replace(/.*">|</g, ''));
+  (archGt.join('/') === '五问' && /data-act="prof-arch-more"/.test(profHtml7) && profHtml7.includes('查看完整档案'))
+    ? ok('个人 IP 页档案：只显示五问 + 「查看完整档案」') : bad('档案板块未折叠：' + archGt.join('/'));
+  (typeof IPM.profilePage.openArchiveModal === 'function')
+    ? ok('「查看完整档案」对应居中弹窗函数 openArchiveModal') : bad('缺少 openArchiveModal');
+  (function(){
+    const js = fs.readFileSync(path.join(APP, 'js/views/profile.js'), 'utf8');
+    const has = ['完整档案', '基本信息', '五问', '粉丝', '点赞', '作品', '填写 / 修改档案', '导出图片', '导出 PDF', 'ipg-modal--archive']
+      .every((k) => js.includes(k));
+    return has;
+  })() ? ok('居中弹窗含：基本信息 + 五问 + 粉丝/点赞/作品 + 填写修改 + 导出图片/PDF') : bad('居中弹窗内容不全');
+
+  /* 4. IP 社区页顶部只保留标签列表 */
+  IPM.app.go('collection', '');
+  const colHtml7 = document.getElementById('stage').innerHTML;
+  const colSub = document.getElementById('subnav');
+  const tagN = (colHtml7.match(/class="col-tag( |")/g) || []).length;
+  const tagHasIc = /col-tag-ic/.test(colHtml7);
+  (colSub.style.display === 'none' && colSub.innerHTML === ''
+    && !/<div class="head"/.test(colHtml7)
+    && tagN === 9 && !tagHasIc)
+    ? ok('IP 社区页顶部：只保留文字标签列表（无黑色板块按钮 / 无顶部文案 / 标签无图标无数量）')
+    : bad('IP 社区页顶部未精简：标签数=' + tagN + ' 标签图标=' + tagHasIc);
+
+  /* 5. 头像：二次元头像图 */
+  (/assets\/avatar-linxiaoman\.svg/.test(profHtml7) && fs.existsSync(path.join(APP, 'assets/avatar-linxiaoman.svg')))
+    ? ok('个人 IP 页头像：二次元头像（assets/avatar-linxiaoman.svg）') : bad('头像不是二次元头像');
+
+  /* 6. 顶部导航栏已移除，抽屉入口仍在 */
+  const indexHtml7 = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  (!/class="appbar"/.test(indexHtml7) && /class="more-fab"/.test(indexHtml7))
+    ? ok('各页顶部导航栏已移除，底部标签页保留（抽屉入口改为右下角悬浮按钮）')
+    : bad('顶部导航栏未移除 / 抽屉入口丢失');
+
+  /* 7. 板块标题图标与扩展按钮的样式已落地 */
+  (/\.hd-ic\{/.test(themeCss7) && /\.ipg-arch-expand\{/.test(themeCss7))
+    ? ok('标题图标 .hd-ic 与档案扩展按钮 .ipg-arch-expand 样式已落地') : bad('新增组件样式缺失');
+}
+
+/* -------------------------------------------------- 第八轮（2026-12-12） */
+group('14. 第八轮：档案只显示五问 + 完整档案居中弹窗 / 六个页面去掉顶部说明文字');
+if (state) {
+  const headRe = /<div class="head"/;
+  const pageHead = (v, arg) => {
+    IPM.app.go(v, arg || '');
+    return document.getElementById('stage').innerHTML;
+  };
+
+  /* 1. 体检页：直接从六维雷达开始 */
+  const hDims = pageHead('dims');
+  (!headRe.test(hDims) && hDims.includes('六维雷达'))
+    ? ok('体检页：顶部说明文字已删，页面直接从「六维雷达」开始') : bad('体检页顶部未精简');
+
+  /* 2. 拆解页：直接从「要拆的是什么」开始 */
+  const hDv = pageHead('decompose-review');
+  (!headRe.test(hDv) && hDv.includes('要拆的是什么'))
+    ? ok('拆解页：顶部说明文字已删，页面直接从「要拆的是什么」开始') : bad('拆解页顶部未精简');
+
+  /* 3. 规划页：直接从「已选方向」开始 */
+  const hPlan = pageHead('plan', 'visual');
+  (!headRe.test(hPlan) && hPlan.includes('已选方向'))
+    ? ok('规划页：顶部说明文字已删，页面直接从「已选方向」开始') : bad('规划页顶部未精简');
+
+  /* 4. 六维测量表：直接从「IP 六维雷达测量表」开始 */
+  const hSdf = pageHead('sixdim-form');
+  (!headRe.test(hSdf) && hSdf.includes('IP 六维雷达测量表'))
+    ? ok('六维测量表：顶部说明文字已删，页面直接从「IP 六维雷达测量表」开始') : bad('六维测量表顶部未精简');
+
+  /* 5. 证据输入页：直接从「录入你的代表作」开始 */
+  const hEvIn = pageHead('evidence-input');
+  (!headRe.test(hEvIn) && hEvIn.includes('录入你的代表作'))
+    ? ok('证据输入页：顶部说明文字已删，页面直接从「录入你的代表作」开始') : bad('证据输入页顶部未精简');
+
+  /* 6. 证据柜页：直接从「证据链」板块开始，板块内标题与右侧文字已删，选项列表置顶 */
+  const hEv = pageHead('evidence');
+  const evFirst = hEv.indexOf('ev-filters');
+  const evListAt = hEv.indexOf('ev-card');
+  (!headRe.test(hEv) && !hEv.includes('证据链（按 seq 排列）') && evFirst > -1 && (evListAt < 0 || evFirst < evListAt))
+    ? ok('证据柜页：顶部说明 + 「证据链」板块标题已删，选项列表置顶') : bad('证据柜页顶部未精简');
+
+  /* 7. 完整档案：居中弹窗（基本信息 + 五问 + 三项数据 + 编辑 / 导出） */
+  (function(){
+    const js = fs.readFileSync(path.join(APP, 'js/views/profile.js'), 'utf8');
+    const css = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+    return js.includes('ipg-modal--archive') && js.includes('查看完整档案')
+      && css.includes('.ipg-modal--archive') && css.includes('.ipg-am-stats');
+  })() ? ok('完整档案：居中弹窗（.ipg-modal--archive）样式与结构已落地') : bad('完整档案弹窗缺失');
+
+  /* 8. 档案卡上不再出现「基本信息」分组 */
+  IPM.app.go('profile', '');
+  const hProf = document.getElementById('stage').innerHTML;
+  const profG = (hProf.match(/class="ipg-arch-gt">([^<]*)/g) || []).map((x) => x.replace(/.*">|</g, ''));
+  (profG.join('/') === '五问' && !hProf.includes('>基本信息<'))
+    ? ok('档案卡只剩「五问」，基本信息与完整度已移入居中弹窗') : bad('档案卡分组不对：' + profG.join('/'));
 }
 
 /* ------------------------------------------------------------------ 汇总 */

@@ -79,7 +79,7 @@
 
     return `<section class="card sdf">
       <div class="card-hd">
-        <h3>IP 六维雷达测量表</h3>
+        <h3>${ui.titleIc('IP 六维雷达测量表')}IP 六维雷达测量表</h3>
         <span class="hint">6 个模块 · 已填 ${6 - missing.length}/6</span>
       </div>
       <div class="card-bd">
@@ -164,11 +164,7 @@
     short: '六维测量',
     icon: '测',
     render(state) {
-      return `<div class="view">${ui.head({
-        eyebrow: '证据库 · 六维测量表',
-        title: 'IP 六维雷达测量表',
-        sub: '六个模块：IP 形象（首页截图）/ 兴趣 / 技能 / 人格（' + MBTI.length + ' 题 MBTI）/ 资源 / 目标；填完生成六维雷达。'
-      })}${renderForm(state)}</div>`;
+      return `<div class="view">${renderForm(state)}</div>`;
     },
     mount(el) {
       const input = document.getElementById('sdfFile');

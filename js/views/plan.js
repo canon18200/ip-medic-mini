@@ -61,12 +61,6 @@
     const data = p.data;
 
     return `<div class="view plan-view">
-      ${ui.head({
-      eyebrow: 'IP 体检 · 规划',
-      title: `${U.esc(dir.name)} <em>· IP 打造规划</em>`,
-      sub: '根据你刚才选择的方向，生成一份能落到每周的打造规划；只给动作与证据，不代写人设。'
-    })}
-
       <section class="card plan-dir">
         <div class="card-bd between">
           <div>
@@ -107,7 +101,7 @@
     const months = data.months || [];
     const years = data.years || [];
     return `<section class="card plan-out">
-      <div class="card-hd"><h3>${U.esc(data.title || 'IP 打造规划')}</h3>
+      <div class="card-hd"><h3>${ui.titleIc(data.title || 'IP 打造规划')}${U.esc(data.title || 'IP 打造规划')}</h3>
         <span class="hint">${U.esc(data.source || 'AI')}</span></div>
       <div class="card-bd">
         <div class="plan-summary">${U.esc(data.summary || '')}</div>

@@ -1,21 +1,21 @@
 /* ============================================================================
-   IP-MEDIC v3 · theme.css — 2026-12-12 第六轮 UI 设计规范落地（冷蓝白 · 最后加载）
+   IP-MEDIC v3 · theme.css — 2026-12-12 第七轮 UI 设计规范落地（活力奶油绿 + 近黑 · 最后加载）
    规范文档：docs/设计规范.md
    原则：只改颜色 / 圆角 / 阴影 / 字重 / 边框；不改任何排版结构与功能。
-   画布 #f4f7fd · 卡片纯白 · 主色蓝 #2f6fed · 选中/深色按钮 #0b1220 · 雷达卡深藏青渐变
+   画布 #f2f7df · 卡片纯白 · 活力青柠 #a8dc6f / 可读绿 #57a832 · 近黑 #141414 · 雷达卡近黑渐变
    ========================================================================== */
 
 /* ------------------------------------------------------------ 画布装饰 */
 body::before{
   background-image:
-    radial-gradient(520px 380px at 88% -6%, rgba(47,111,237,.10), transparent 62%),
-    radial-gradient(420px 320px at 4% 12%, rgba(245,158,107,.10), transparent 60%),
-    radial-gradient(460px 360px at 96% 62%, rgba(127,178,240,.14), transparent 62%);
+    radial-gradient(520px 380px at 88% -6%, rgba(168,220,111,.32), transparent 62%),
+    radial-gradient(420px 320px at 4% 12%, rgba(245,158,107,.22), transparent 60%),
+    radial-gradient(460px 360px at 96% 62%, rgba(247,201,214,.30), transparent 62%);
   background-size:auto;
   mask-image:none;
   -webkit-mask-image:none;
 }
-::selection{background:rgba(47,111,237,.22);color:#0f172a}
+::selection{background:rgba(168,220,111,.55);color:#141414}
 
 /* ------------------------------------------------------------ 外壳 */
 .appbar{ background:var(--card); border-bottom:1px solid var(--line-2); }
@@ -40,7 +40,7 @@ body::before{
 
 .dock{ background:var(--card); border-top:1px solid var(--line-2); }
 .dock a{ color:var(--muted); }
-.dock a.on{ color:var(--accent); font-weight:700; }
+.dock a.on{ color:var(--ink); font-weight:700; }
 .dock a .db{ background:var(--red); color:#fff; }
 
 .stage{ background:var(--bg); }
@@ -115,9 +115,9 @@ code{ background:var(--tint-2); color:var(--accent-ink); border-radius:6px; }
 /* 深色按钮：写入 / 保存这类落库动作（记入证据柜 / 保存六维测量表） */
 .btn.ink{ background:var(--ink); border-color:var(--ink); color:#fff; }
 .btn.ink:hover{ background:var(--ink-2); border-color:var(--ink-2); }
-/* 绿色按钮（「设为代表作」等）：用语义绿，不跟随主色蓝 */
-.btn.green{ background:var(--green); border-color:var(--green); color:#fff; }
-.btn.green:hover{ background:var(--green-ink); border-color:var(--green-ink); }
+/* 绿色按钮（「设为代表作」「记入证据柜」等）：活力青柠底 + 近黑字 */
+.btn.green{ background:var(--accent-2); border-color:var(--accent-2); color:#1b1f1c; }
+.btn.green:hover{ background:var(--accent); border-color:var(--accent); color:#1b1f1c; }
 .btn.blue{ background:var(--blue-soft); border-color:transparent; color:var(--blue); }
 .btn.ghost{ background:transparent; border-color:var(--line); color:var(--text-2); }
 .btn.ghost:hover{ background:var(--tint); color:var(--text); }
@@ -275,11 +275,11 @@ input[type=range].range::-moz-range-thumb{ background:#fff; border-color:var(--a
 
 /* ------------------------------------------------------------ IP 主页（浅色） */
 .ipg{
-  --g-bg:#ffffff; --g-card:#f1f6ff; --g-card-2:#ffffff;
-  --g-line:#e6edf7; --g-line-soft:#eef3fb;
-  --g-text:#0f172a; --g-text-2:#334155; --g-muted:#64748b;
-  --g-link:#2f6fed; --g-blue:#7fb2f0; --g-green:#16a34a;
-  --g-purple:#8a5cf0; --g-amber:#f59e0b; --g-red:#e5484d;
+  --g-bg:#ffffff; --g-card:#f7fbe9; --g-card-2:#eff7dc;
+  --g-line:#e2eec6; --g-line-soft:#edf5d9;
+  --g-text:#1b1f1c; --g-text-2:#3f4a33; --g-muted:#5c6857;
+  --g-link:#2f7a10; --g-blue:#2b64a5; --g-green:#237d23;
+  --g-purple:#6b3fd1; --g-amber:#a86400; --g-red:#d02020;
   background:var(--card); color:var(--text);
   border-color:transparent; border-radius:26px; box-shadow:var(--sh-1);
   /* 通栏雷达要撑出白卡，所以这里不能裁切 */
@@ -296,15 +296,17 @@ input[type=range].range::-moz-range-thumb{ background:#fff; border-color:var(--a
   background:transparent; color:var(--text);
 }
 .ipg-stat{ display:inline-flex; align-items:center; gap:7px; min-width:0; }
-.ipg-stat .ipg-ico{ color:var(--accent); flex:none; }
+.ipg-stat .ipg-ico{ color:var(--accent-text); flex:none; }
 .ipg-stat .ipg-stat-lb{ font-style:normal; font-size:12.5px; font-weight:500; color:var(--muted); white-space:nowrap; }
 .ipg-stat b{ font-size:19px; line-height:1.1; font-weight:700; letter-spacing:-.01em; color:var(--text); }
 .ipg-avatar{
-  background:radial-gradient(circle at 32% 26%, #f3f8ff 0%, #cfe0fd 55%, #b4cffc 100%);
-  box-shadow:0 0 0 1px rgba(15,23,42,.06), 0 10px 24px rgba(47,111,237,.14);
+  background:radial-gradient(circle at 32% 26%, #f4fbe6 0%, #d3eda6 55%, #b7dd7c 100%);
+  box-shadow:0 0 0 1px rgba(27,31,28,.08), 0 10px 24px rgba(87,168,50,.22);
+  overflow:hidden;
 }
-.ipg-avatar span{ color:#0b1220; }
-.ipg-avatar-ring circle{ stroke:rgba(47,111,237,.28); }
+.ipg-avatar span{ color:#1b1f1c; }
+.ipg-avatar img{ position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; }
+.ipg-avatar-ring circle{ stroke:rgba(87,168,50,.30); }
 .ipg-name{ color:var(--text); font-weight:750; }
 .ipg-handle{ color:var(--muted); }
 .ipg-bio{ color:var(--text-2); }
@@ -321,8 +323,8 @@ input[type=range].range::-moz-range-thumb{ background:#fff; border-color:var(--a
   border-radius:var(--r-pill); font-weight:600;
 }
 .ipg-btn:hover{ background:var(--tint); border-color:var(--line-3); }
-.ipg-btn.primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
-.ipg-btn.primary:hover{ background:var(--accent-ink); border-color:var(--accent-ink); }
+.ipg-btn.primary{ background:var(--ink); border-color:var(--ink); color:#fff; }
+.ipg-btn.primary:hover{ background:var(--ink-2); border-color:var(--ink-2); }
 .ipg-icon-btn{
   background:var(--card); border-color:transparent; color:var(--text-2);
   border-radius:50%; box-shadow:var(--sh-1);
@@ -344,7 +346,7 @@ input[type=range].range::-moz-range-thumb{ background:#fff; border-color:var(--a
 .ipg-foot{ color:var(--muted); }
 .ipg-link{ color:var(--blue); }
 .ipg-tag{ background:var(--tint-2); border-color:transparent; color:var(--accent-ink); }
-.ipg-tag:hover{ border-color:transparent; color:var(--accent); }
+.ipg-tag:hover{ border-color:transparent; color:var(--accent-text); }
 .ipg-prog{ background:var(--line-2); }
 .ipg-prog i{ background:var(--accent); }
 .ipg-up-pick{ background:var(--tint); border-color:var(--line-3); color:var(--text-2); border-radius:var(--r-s); }
@@ -371,8 +373,8 @@ input[type=range].range::-moz-range-thumb{ background:#fff; border-color:var(--a
 .xg-card:hover{ border-color:transparent; box-shadow:var(--sh-2); transform:translateY(-2px); }
 .xg-cover{
   background:
-    radial-gradient(120px 120px at 86% 16%, rgba(47,111,237,.26), transparent 62%),
-    radial-gradient(46px 46px at 78% 74%, rgba(245,158,107,.45), transparent 62%),
+    radial-gradient(120px 120px at 86% 16%, rgba(168,220,111,.55), transparent 62%),
+    radial-gradient(46px 46px at 78% 74%, rgba(245,158,107,.50), transparent 62%),
     var(--tint);
 }
 .xg-cover-text{ background:var(--tint); }
@@ -399,7 +401,7 @@ input[type=range].range::-moz-range-thumb{ background:#fff; border-color:var(--a
 .xhs-detail{ background:var(--card); border-color:transparent; border-radius:22px; box-shadow:var(--sh-1); }
 .xhs-media{ background:var(--tint); }
 .xhs-figure-text{ background:var(--tint); }
-.xhs-av{ background:radial-gradient(circle at 32% 26%, #f3f8ff 0%, #cfe0fd 55%, #b4cffc 100%); color:#0b1220; }
+.xhs-av{ background:radial-gradient(circle at 32% 26%, #fdf3f7 0%, #f7c9d6 55%, #f0a8bd 100%); color:#1b1f1c; }
 .xhs-author-tx b{ color:var(--text); }
 .xhs-author-tx i{ color:var(--muted); }
 .xhs-title{ color:var(--text); }
@@ -467,7 +469,7 @@ input[type=range].range::-moz-range-thumb{ background:#fff; border-color:var(--a
 .dims-dir-go:hover{ background:var(--ink-2); color:#fff; }
 .dims-dir-bar{ background:var(--line-2); }
 .dims-dir-bar em{ background:var(--accent); }
-.dims-dir-match b{ color:var(--accent); }
+.dims-dir-match b{ color:var(--accent-text); }
 .dims-stage-dot{ background:var(--card-2); border-color:var(--line-3); }
 .dims-week{ background:var(--card-2); border-color:transparent; border-radius:var(--r-s); }
 .dims-acc{ background:var(--card-2); border-color:transparent; border-radius:var(--r-s); }
@@ -558,8 +560,53 @@ input[type=range].range::-moz-range-thumb{ background:#fff; border-color:var(--a
 .cv-frozen .cf-t, .appbar .ab-chip.amber{ color:var(--amber-ink); }
 .appbar .ab-chip.green{ color:var(--green-ink); }
 
+/* ------------------------------------------------------------ 板块标题图标 */
+.hd-ic{ display:inline-block; font-size:15px; line-height:1; margin-right:7px; vertical-align:-1px; }
+.card-hd h3{ display:flex; align-items:center; }
+.card-hd h3 .hd-ic{ font-size:15px; }
+.ipg-card-hd .hd-ic{ font-size:14px; }
+.ipg-hd-t{ display:inline-flex; align-items:center; min-width:0; }
+.ipg-sec .hd-ic{ font-size:14px; }
+.h1 .hd-ic{ font-size:21px; margin-right:8px; }
+
+/* 档案「扩展」按钮：展开五问 */
+.ipg-arch-expand{
+  margin-top:12px; width:100%;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:36px; padding:0 16px; border-radius:var(--r-pill);
+  background:var(--accent-soft); border:1px solid var(--line-3); color:var(--accent-ink);
+  font-size:13px; font-weight:600; cursor:pointer;
+}
+.ipg-arch-expand:hover{ background:var(--accent-2); border-color:var(--accent-2); color:#1b1f1c; }
+/* 主页档案只显示「基本信息」一组 */
+.ipg-arch-groups{ grid-template-columns:minmax(0,1fr); }
+
+/* 顶部导航栏已移除：抽屉入口改为右下角悬浮按钮 */
+.more-fab{
+  position:fixed; right:14px; z-index:55;
+  bottom:calc(var(--dock-h) + env(safe-area-inset-bottom,0px) + 14px);
+  width:40px; height:40px; border-radius:50%; border:none;
+  display:grid; place-items:center; background:var(--ink); color:#fff;
+  font-size:18px; line-height:1; cursor:pointer; box-shadow:var(--sh-2);
+}
+.more-fab:active{ background:var(--ink-2); }
+.onb-mode .more-fab{ display:none; }
+
 /* ------------------------------------------------------------ 打印（导出档案 PDF 备用） */
 @media print{
   body{ background:#fff; }
   .appbar,.dock,.subnav,.rail-side{ display:none !important; }
 }
+
+/* ------------------------------------------------------------ 完整档案：居中弹窗 */
+.ipg-modal--archive{ width:min(680px,94vw); }
+.ipg-am-stats{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+.ipg-am-stat{ flex:1 1 96px; display:flex; align-items:center; gap:7px; min-width:0;
+  padding:10px 12px; border-radius:var(--r-s); background:var(--card-2); color:var(--text); }
+.ipg-am-stat b{ font-size:18px; font-weight:800; line-height:1; }
+.ipg-am-stat span{ font-size:12px; color:var(--muted); }
+.ipg-am-stat .ipg-ico{ color:var(--accent-text); flex:none; }
+.ipg-am-groups{ display:grid; gap:12px; margin-top:12px; }
+.ipg-modal--archive .ipg-arch-prog{ margin-bottom:12px; }
+.ipg-modal--archive .ipg-modal-ft .ipg-btn:not(.primary){ border-color:var(--line-3); background:var(--card-2); }
+.ipg-modal--archive .ipg-modal-ft .ipg-btn:not(.primary):hover{ background:var(--tint); border-color:var(--accent-2); }

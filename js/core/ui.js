@@ -12,14 +12,64 @@
     : s === 'amber' || s === '观察' || s === '黄码' ? 'amber'
       : s === 'green' || s === '通过' ? 'green' : '');
 
-  /* ---------------------------------------------------------------- 排版块 */
+  /* ---------------------------------------------------------------- 排版块
+     板块标题：左侧带一个图标（emoji，全站同一套）；右侧只放数据（计数 / 编号），
+     不放解释性文字（解释性文案一律不留，详见 metaOf）。 */
+
+  /* 标题图标：按关键词取一个 emoji */
+  const TITLE_ICON = [
+    [/证据输入/, '✍️'], [/证据柜/, '🗄️'], [/证据链|哈希链|链完整/, '🔗'],
+    [/代表作/, '⭐'], [/证据/, '📦'],
+    [/材料库/, '📦'], [/材料/, '📦'], [/上传/, '📤'],
+    [/空间|存储|配额/, '💾'], [/计费|成本/, '💰'],
+    [/雷达/, '📊'], [/测量表/, '📋'], [/六维|维度/, '🧭'], [/体检/, '🩺'],
+    [/档案/, '🗂️'], [/五问/, '❓'], [/基本信息/, '👤'],
+    [/作品/, '🎨'], [/社区/, '🌐'], [/创作|工坊|AIGC/, '🎬'],
+    [/拆解/, '🔍'], [/陷阱/, '🚧'], [/规划/, '🗓️'],
+    [/指数/, '📈'], [/案例/, '🧮'], [/画布/, '🎛️'],
+    [/流程/, '🧭'], [/四体|裂变|门禁/, '🧬'], [/失败/, '⚠️'],
+    [/原理|判据/, '📖'], [/审计|账本|追溯|流水/, '🧾'], [/设置/, '⚙️'],
+    [/协作|组队|队伍|征集/, '🤝'], [/任务/, '📋'], [/生成/, '✨'], [/工具/, '🧰'],
+    [/历史|记录/, '🕘'], [/快捷入口/, '⚡'], [/判定|口径|规则/, '📏'],
+    [/时间线/, '🕒'], [/版本/, '🏷️'], [/填写|表单/, '📝'], [/参考/, '📚'],
+    [/作废/, '🗑️'], [/更正/, '✏️'], [/兴趣/, '✨'], [/技能/, '🛠️'],
+    [/人格/, '🧠'], [/资源/, '🧩'], [/目标/, '🎯'], [/形象/, '🖼️'],
+    [/行为/, '🏃'], [/数据/, '🗃️'], [/移动端|小程序/, '📱'], [/模块/, '🧱'],
+    [/关于/, 'ℹ️'], [/组织/, '🏢'], [/标签/, '🏷️'], [/安全/, '🔐']
+  ];
+  function titleIcon(title) {
+    const s = String(title == null ? '' : title).replace(/<[^>]*>/g, ' ');
+    for (let i = 0; i < TITLE_ICON.length; i++) {
+      if (TITLE_ICON[i][0].test(s)) return TITLE_ICON[i][1];
+    }
+    return '✨';
+  }
+  const titleIc = (t) => `<span class="hd-ic" aria-hidden="true">${titleIcon(t)}</span>`;
+
+  /* 标题右侧：只保留数据（计数 / 编号 / 短状态），解释性文字一律不留 */
+  const HINT_DROP = ['角色需求可增删', '三条颜色语义', '底部 4 个标签页 · 板块栏切换', '单价 / 单日配额见卡片', '通过 · 有方向有证据'];
+  const HINT_PROSE = /按|见|取|排序|说明|点击|可以|不要|建议|请|切换|填写|可增删|用于|用来|便于/;
+  function metaOf(o) {
+    o = o || {};
+    if (o.meta != null && o.meta !== '') return o.meta;
+    const h = o.hint == null ? '' : String(o.hint).trim();
+    if (!h) return '';
+    if (HINT_DROP.indexOf(h) >= 0) return '';
+    if (/[，。；、！？]/.test(h)) return '';
+    if (HINT_PROSE.test(h)) return '';
+    if (/\d/.test(h)) return h;
+    if (/^[A-Za-z0-9 ·.\-_/]+$/.test(h)) return h;
+    if (h.length <= 6) return h;
+    return '';
+  }
+
   function head(o) {
     o = o || {};
     return `<div class="head">
       ${o.eyebrow ? `<div class="eyebrow"><i></i>${esc(o.eyebrow)}</div>` : ''}
       <div class="head-row">
         <div class="grow">
-          ${o.title ? `<h1 class="h1">${o.title}</h1>` : ''}
+          ${o.title ? `<h1 class="h1">${titleIc(o.title)}${o.title}</h1>` : ''}
           ${o.sub ? `<p class="lede mt1">${o.sub}</p>` : ''}
         </div>
         ${o.right ? `<div class="right">${o.right}</div>` : ''}
@@ -31,8 +81,9 @@
   function card(o) {
     o = o || {};
     const tone = o.tone ? ' tone-' + o.tone : '';
+    const meta = metaOf(o);
     return `<section class="card${o.ink ? ' ink' : ''}${tone}${o.cls ? ' ' + o.cls : ''}"${o.id ? ` id="${esc(o.id)}"` : ''}>
-      ${o.title || o.hint ? `<div class="card-hd"><h3>${o.title || ''}</h3>${o.hint ? `<span class="hint">${o.hint}</span>` : ''}</div>` : ''}
+      ${o.title || meta ? `<div class="card-hd"><h3>${o.title ? titleIc(o.title) + o.title : ''}</h3>${meta ? `<span class="hint">${meta}</span>` : ''}</div>` : ''}
       ${o.body != null ? `<div class="card-bd${o.flush ? ' flush' : ''}${o.tight ? ' tight' : ''}">${o.body}</div>` : ''}
       ${o.foot ? `<div class="card-ft">${o.foot}</div>` : ''}
     </section>`;
@@ -129,7 +180,7 @@
 
     const area = items.map((it, i) => pt(i, (U.clamp(it.value, 0, 100) / 100) * R).map((v) => v.toFixed(1)).join(',')).join(' ');
     const marker = (it, x, y) => {
-      const col = it.tone === 'red' ? '#e5484d' : it.tone === 'amber' ? '#f59e0b' : it.tone === 'green' ? '#16a34a' : '#2f6fed';
+      const col = it.tone === 'red' ? '#e5484d' : it.tone === 'amber' ? '#f59e0b' : it.tone === 'green' ? '#16a34a' : '#2b64a5';
       const r = Number(it.radius) || 3.4;
       const tip = it.tip ? `<title>${esc(it.tip)}</title>` : '';
       const star = (points, outer, inner) => Array.from({ length: points * 2 }, (_, k) => {
@@ -170,7 +221,7 @@
     const size = o.size || 120, r = size * 0.36, c = size / 2;
     const p = U.clamp(Number(o.value) || 0, 0, 1);
     const circ = 2 * Math.PI * r;
-    const col = o.tone === 'red' ? '#e5484d' : o.tone === 'amber' ? '#f59e0b' : o.tone === 'green' ? '#16a34a' : '#2f6fed';
+    const col = o.tone === 'red' ? '#e5484d' : o.tone === 'amber' ? '#f59e0b' : o.tone === 'green' ? '#16a34a' : '#2b64a5';
     return `<svg class="chart" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="${esc(o.label || '')}">
       <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="rgba(15,23,42,.08)" stroke-width="7"/>
       <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"
@@ -276,7 +327,7 @@
       <div class="sheet on" role="dialog" aria-modal="true" aria-label="${esc(o.title || '面板')}">
         <div class="sheet-grip"></div>
         <div class="sheet-hd">
-          <h3>${esc(o.title || '')}</h3>
+          <h3>${titleIc(o.title || '')}${esc(o.title || '')}</h3>
           <button class="btn icon" data-act="__close-sheet" aria-label="关闭">✕</button>
         </div>
         <div class="sheet-bd">${o.body || ''}</div>
@@ -344,6 +395,6 @@
   IPM.ui = {
     esc, TONE, statusTone, head, card, panel: card, chip, badge, tag, dot, kpi, stat,
     meter, bars, radar, radarRules, radarSeries: RADAR_SERIES, donut, kv, empty, hint, field, input, textarea, select, range, btn, btnRow,
-    trace, steps, toast, sheet, closeSheet, confirm, download, ICO, ICONS
+    trace, steps, toast, sheet, closeSheet, confirm, download, ICO, ICONS, titleIcon, titleIc, metaOf
   };
 })(typeof globalThis !== 'undefined' ? (globalThis.IPM = globalThis.IPM || {}) : (this.IPM = this.IPM || {}));

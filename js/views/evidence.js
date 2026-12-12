@@ -268,7 +268,7 @@
 
     return `<section class="card ev-one" id="evOne">
       <div class="card-hd">
-        <h3>我的「1」· 填写页</h3>
+        <h3>${ui.titleIc('证据输入 填写页')}我的「1」· 填写页</h3>
         <span class="hint">${U.esc(p.name || '未署名')} · ${U.esc(p.college || '未填学院')} · ${U.day()}</span>
       </div>
       <div class="card-bd">
@@ -387,15 +387,14 @@
   function composerBlock() {
     return `<section class="ev-input" id="evInput">
   <div class="ev-input-hd">
-    <b>录入你的代表作</b>
-    <span class="ev-input-hint">写清作品、交付与结果，保存后进入证据柜（待核）</span>
+    <b>${ui.titleIc('录入你的代表作')}录入你的代表作</b>
   </div>
   <textarea class="textarea ev-input-ta" id="evText" data-act="ev-compose-input"
     rows="3" placeholder="例：10 月给掐丝珐琅工坊做了 12 套纹样再设计，主理人当场选了 4 套打样"></textarea>
   <div class="ev-input-bar">
     <button class="btn" data-act="ev-pick-file">📎 上传文件</button>
     <span class="grow"></span>
-    <button class="btn ink" data-act="ev-compose-save">记入证据柜</button>
+    <button class="btn green" data-act="ev-compose-save">记入证据柜</button>
   </div>
   <input type="file" id="evFile" multiple hidden
     accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.zip,.mp4,.mov">
@@ -530,16 +529,7 @@
 
       /* 证据柜页：每条证据一张小红书卡片（与 IP 主页「作品 · 来自证据柜」完全一致） */
       return `<div class="view ev-view">
-        ${ui.head({
-        eyebrow: '证据库 · 证据柜',
-        title: '证据柜 <em>只追加 · 可校验</em>',
-        sub: '每条证据入柜即封存哈希；核验 / 作废只追加记录，任何改动都能被复算出来。'
-      })}
-
         ${ui.card({
-        title: '证据链（按 seq 排列）',
-        hint: shown.length + ' / ' + list.length + ' · 已核 ' + stats['已核'] + ' · 待核 ' + stats['待核']
-          + (head ? ' · 链头 ' + head : ''),
         body: `
             <div class="pill-row ev-filters">${filterChips(state)}</div>
             <div class="pill-row ev-filters">
@@ -987,11 +977,6 @@
     icon: '录',
     render(state) {
       return `<div class="view ev-view">
-        ${ui.head({
-        eyebrow: '证据库 · 证据输入',
-        title: '证据输入 <em>把自己做完的事写进来</em>',
-        sub: '文字 / 语音 / 拖图 / 上传，一步入柜（待核）；下面是「我的 1」填写页。'
-      })}
         ${composerBlock()}
         ${featuredBlock(state)}
         ${oneBoard(state)}

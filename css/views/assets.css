@@ -83,7 +83,7 @@
   padding:1px 4px;border-radius:2px;color:#fff;background:var(--muted-2);
 }
 .mt-state.green{background:var(--green)}
-.mt-state.amber{background:var(--amber)}
+.mt-state.amber{background:var(--amber);color:#3a1c05}
 .mt-state.red{background:var(--red)}
 .mt-state.blue{background:var(--blue)}
 .mt-ai{

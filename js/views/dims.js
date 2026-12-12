@@ -39,8 +39,7 @@
     });
     return `<section class="card dims-radar-card tone-${tone}" aria-label="六维雷达与检测结论">
       <div class="card-hd">
-        <h3>六维雷达 · 作品融合分</h3>
-        <span class="hint">点维度进入工作台</span>
+        <h3>${ui.titleIc('六维雷达 · 作品融合分')}六维雷达 · 作品融合分</h3>
       </div>
       <div class="card-bd">
         <div class="dims-badges">
@@ -115,7 +114,7 @@
       : `综合你的得分，建议优先尝试 ${names} 三个方向。`;
     return `<section class="card dims-dir" aria-label="IP 方向建议">
       <div class="card-hd">
-        <h3>你适合做哪一类 IP</h3>
+        <h3>${ui.titleIc('你适合做哪一类 IP')}你适合做哪一类 IP</h3>
         <span class="hint">${ready ? '资料已填齐 · AI 已判定' : '按六维得分排序 · 取前 3'}</span>
       </div>
       <div class="card-bd">
@@ -148,7 +147,7 @@
         : '六维证据齐全、无标红：可进入 IPC 画布对应层。';
     return `<section class="card dims-conclusion" aria-label="结论与整改清单">
       <div class="card-hd">
-        <h3>结论与整改清单</h3>
+        <h3>${ui.titleIc('结论与整改清单')}结论与整改清单</h3>
         <span class="hint">${six.reds.length} 标红 · ${six.ambers.length} 黄码</span>
       </div>
       <div class="card-bd">
@@ -274,7 +273,7 @@
       { id: 'A3', title: '退回条件真正被执行', desc: `审计中已拦截越权/跳步 ${rejects} 次；标红未清零时推进按钮失效`, ok: rejects > 0, href: '#/audit', go: '审计' }
     ];
     return `<section class="card" aria-label="验收三件事">
-      <div class="card-hd"><h3>验收三件事</h3><span class="hint">不看界面，只看这三件</span></div>
+      <div class="card-hd"><h3>${ui.titleIc('验收三件事')}验收三件事</h3></div>
       <div class="card-bd"><div class="dims-accs">
         ${items.map((x) => `<a class="dims-acc" href="${x.href}">
           <div class="between"><span class="mono tiny dim">${x.id}</span>${ui.badge(x.ok ? '已落地' : '待验证', x.ok ? 'green' : 'amber')}</div>
@@ -324,12 +323,6 @@
     const tone = toneOfStatus(v.status);
 
     return `<div class="view dims-home">
-      ${ui.head({
-      eyebrow: '体检 · 六维检测中枢',
-      title: '把「我是谁」<em>测成可核对的六维</em>',
-      sub: '自评 + 他评 + 行为数据 + AI 诊断四源采信；缺失证据即黄码 / 标红，不得写入画布。'
-    })}
-
       ${homeRadar(state, six, v, tone)}
       ${homeDirections(state, six)}
 
@@ -686,7 +679,7 @@
 
     return `<section class="card dim-mod" aria-label="${U.esc(meta.title)}">
       <div class="card-hd">
-        <h3>${meta.no} ${U.esc(meta.title)} <span class="tiny dim">· 六维测量表模块</span></h3>
+        <h3>${ui.titleIc(meta.title + ' 六维')}${meta.no} ${U.esc(meta.title)} <span class="tiny dim">· 六维测量表模块</span></h3>
         <span class="hint">${f.savedAt ? '上次保存 ' + U.esc(f.savedAt) : '未保存过'}</span>
       </div>
       <div class="card-bd">

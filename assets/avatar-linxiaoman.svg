@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="林小满的二次元头像">
+  <defs>
+    <linearGradient id="ipmAvBg" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#f7fce9"/>
+      <stop offset="1" stop-color="#c9e898"/>
+    </linearGradient>
+    <linearGradient id="ipmAvHair" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#4d3c34"/>
+      <stop offset="1" stop-color="#2f231d"/>
+    </linearGradient>
+    <clipPath id="ipmAvClip"><circle cx="100" cy="100" r="100"/></clipPath>
+  </defs>
+  <g clip-path="url(#ipmAvClip)">
+    <rect width="200" height="200" fill="url(#ipmAvBg)"/>
+    <circle cx="170" cy="32" r="24" fill="#f7c9d6" opacity=".55"/>
+    <circle cx="22" cy="146" r="17" fill="#f59e6b" opacity=".30"/>
+    <circle cx="178" cy="132" r="9" fill="#a8dc6f" opacity=".9"/>
+
+    <!-- 后发 -->
+    <path d="M46 96c0-32 24-54 54-54s54 22 54 54v42c0 7-8 9-11 3l-7-13H64l-7 13c-3 6-11 4-11-3z" fill="url(#ipmAvHair)"/>
+
+    <!-- 肩膀 / 奶油毛衣 -->
+    <path d="M40 200c2-28 28-46 60-46s58 18 60 46z" fill="#fdf7e6"/>
+    <path d="M78 157c8 11 14 15 22 15s14-4 22-15l6 5c-8 14-16 20-28 20s-20-6-28-20z" fill="#fffaf0"/>
+
+    <!-- 脖子 -->
+    <path d="M91 126h18v26H91z" fill="#f2c9ad"/>
+
+    <!-- 脸 -->
+    <ellipse cx="100" cy="94" rx="37" ry="42" fill="#ffe3d1"/>
+
+    <!-- 刘海 -->
+    <path d="M63 88c4-26 19-40 37-40s33 14 37 40c-9-16-22-24-37-24s-28 8-37 24z" fill="url(#ipmAvHair)"/>
+
+    <!-- 侧发（包脸） -->
+    <path d="M64 80c-8 20-8 44-3 62l-11-8c-5-22-3-42 4-58z" fill="url(#ipmAvHair)"/>
+    <path d="M136 80c8 20 8 44 3 62l11-8c5-22 3-42-4-58z" fill="url(#ipmAvHair)"/>
+
+    <!-- 眼睛 -->
+    <ellipse cx="85" cy="99" rx="8.6" ry="10.6" fill="#2f2a33"/>
+    <ellipse cx="115" cy="99" rx="8.6" ry="10.6" fill="#2f2a33"/>
+    <circle cx="88" cy="94.5" r="3.3" fill="#ffffff"/>
+    <circle cx="118" cy="94.5" r="3.3" fill="#ffffff"/>
+    <circle cx="82.2" cy="103.5" r="1.7" fill="#ffffff" opacity=".85"/>
+    <circle cx="112.2" cy="103.5" r="1.7" fill="#ffffff" opacity=".85"/>
+    <path d="M76 90.5c4.5-4 13.5-4 18 0" stroke="#2f2a33" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M106 90.5c4.5-4 13.5-4 18 0" stroke="#2f2a33" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+
+    <!-- 眉毛 -->
+    <path d="M78 81c4-3 11-3 15 0" stroke="#43332b" stroke-width="2" fill="none" stroke-linecap="round" opacity=".75"/>
+    <path d="M107 81c4-3 11-3 15 0" stroke="#43332b" stroke-width="2" fill="none" stroke-linecap="round" opacity=".75"/>
+
+    <!-- 腮红 -->
+    <ellipse cx="73" cy="112" rx="7.5" ry="4.2" fill="#f79e9e" opacity=".5"/>
+    <ellipse cx="127" cy="112" rx="7.5" ry="4.2" fill="#f79e9e" opacity=".5"/>
+
+    <!-- 嘴 -->
+    <path d="M94 118q6 6 12 0" stroke="#b45a52" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+
+    <!-- 青柠发夹 -->
+    <rect x="120" y="51" width="23" height="8" rx="4" fill="#a8dc6f" transform="rotate(-14 131 55)"/>
+    <circle cx="127" cy="54" r="3" fill="#f7c9d6"/>
+  </g>
+</svg>

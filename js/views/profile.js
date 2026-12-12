@@ -34,8 +34,13 @@
   const toneClass = (t) => 't-' + (t || 'blue');
 
   /* ------------------------------------------------------------ 小部件 */
-  function avatar(p) {
-    return `<div class="ipg-avatar ${toneClass('blue')}"><span>${U.esc((p.name || 'IP').slice(0, 1))}</span>
+  /* 头像：个人 IP 页用二次元头像图；社区里的其他账号仍是首字母圆形 */
+  const AVATAR_IMG = 'assets/avatar-linxiaoman.svg';
+  function avatar(p, photo) {
+    const inner = photo
+      ? `<span>${U.esc(((p && p.name) || 'IP').slice(0, 1))}</span><img src="${AVATAR_IMG}" alt="${U.attr((p && p.name) || 'IP')} 的头像" />`
+      : `<span>${U.esc(((p && p.name) || 'IP').slice(0, 1))}</span>`;
+    return `<div class="ipg-avatar ${toneClass('blue')}">${inner}
       <svg class="ipg-avatar-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57"/></svg>
     </div>`;
   }
@@ -67,10 +72,10 @@
      ========================================================================== */
 
   /* 顶部：左 = 头像 + 名称 + 简介；右 = 身份 / 学院 / 地址 / 邮箱 / 微信等 */
-  function heroHtml(p, meta) {
+  function heroHtml(p, meta, photo) {
     return `<header class="ipg-hero">
       <div class="ipg-hero-id">
-        ${avatar(p)}
+        ${avatar(p, photo)}
         <div class="ipg-hero-tx">
           <h1 class="ipg-name">${U.esc(p.name || '')}</h1>
           <div class="ipg-handle">${U.esc(p.handle || '')}</div>
@@ -96,9 +101,10 @@
   function radarCard(o) {
     o = o || {};
     const chips = (o.chips || []).map(([k, v]) => `<span class="ipg-radar-chip">${U.esc(k)} <b>${U.esc(String(v))}</b></span>`).join('');
+    const meta = ui.metaOf(o);
     return `<section class="ipg-card ipg-radar t-${o.tone || 'blue'}"${o.id ? ` id="${U.esc(o.id)}"` : ''}>
-      <div class="ipg-card-hd">${U.esc(o.title || '六维雷达 · 作品融合分')}
-        ${o.hint ? `<span class="ipg-muted">${U.esc(o.hint)}</span>` : ''}</div>
+      <div class="ipg-card-hd"><span class="ipg-hd-t">${ui.titleIc(o.title || '六维雷达 · 作品融合分')}${U.esc(o.title || '六维雷达 · 作品融合分')}</span>
+        ${meta ? `<span class="ipg-muted">${U.esc(meta)}</span>` : ''}</div>
       <div class="ipg-radar-top">
         ${ui.badge(o.status || '观察', o.tone || 'blue')}
         <b class="ipg-radar-num">${o.overall}<small>%</small></b>
@@ -112,23 +118,66 @@
     </section>`;
   }
 
-  /* 档案板块：完整度条 + 分组字段 + 按钮 */
-  function archiveCard(o) {
-    o = o || {};
-    const pct = o.pct == null ? null : U.clamp(Number(o.pct) || 0, 0, 100);
-    const groups = (o.groups || []).map((g) => `<div class="ipg-arch-g">
+  /* 档案板块：主页只显示「基本信息」；下面一个「扩展」按钮，点开是「五问」完整信息 */
+  function archGroupHtml(g) {
+    return `<div class="ipg-arch-g">
         <div class="ipg-arch-gt">${U.esc(g.title)}</div>
         <div class="ipg-kvs">
           ${(g.rows || []).map(([k, v]) => `<div class="ipg-kv"><span>${U.esc(k)}</span><b>${U.esc(v || '—')}</b></div>`).join('')}
         </div>
-      </div>`).join('');
+      </div>`;
+  }
+  function archiveCard(o) {
+    o = o || {};
+    const all = o.groups || [];
+    const five = all.filter((g) => g.title !== '基本信息');
     return `<section class="ipg-card ipg-archive"${o.id ? ` id="${U.esc(o.id)}"` : ''}>
-      <div class="ipg-card-hd">${U.esc(o.title || '档案')}
-        ${o.hint ? `<span class="ipg-muted">${U.esc(o.hint)}</span>` : ''}</div>
-      ${pct != null ? `<div class="ipg-arch-prog"><div class="ipg-arch-bar"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>` : ''}
-      <div class="ipg-arch-groups">${groups}</div>
+      <div class="ipg-card-hd"><span class="ipg-hd-t">${ui.titleIc(o.title || '档案')}${U.esc(o.title || '档案')}</span></div>
+      <div class="ipg-arch-groups">${five.map(archGroupHtml).join('')}</div>
+      <button class="ipg-arch-expand" data-act="prof-arch-more">查看完整档案</button>
       ${o.actions ? `<div class="btn-row ipg-arch-actions">${o.actions}</div>` : ''}
     </section>`;
+  }
+
+  /* 「查看完整档案」：居中弹窗 —— 基本信息 + 五问 + 粉丝 / 点赞 / 作品数，可编辑、可导出 */
+  function openArchiveModal(o) {
+    o = o || {};
+    if (typeof document === 'undefined' || !document.createElement || !document.body) return null;
+    const old = document.querySelector ? document.querySelector('.ipg-archive-mask') : null;
+    if (old) old.remove();
+    const p = o.profile || {};
+    const groups = o.groups || [];
+    const stats = o.stats || [];
+    const pct = o.pct == null ? null : U.clamp(Number(o.pct) || 0, 0, 100);
+    const mask = document.createElement('div');
+    mask.className = 'ipg-modal-mask ipg-archive-mask';
+    mask.innerHTML = `<div class="ipg-modal ipg-modal--archive" role="dialog" aria-modal="true" aria-label="完整档案">
+      <div class="ipg-modal-hd">
+        <div><b>完整档案 · ${U.esc(p.name || '我的 IP')}</b>
+          <div class="tiny dim">${U.esc(p.handle || '')}${p.ipId ? ' · 档案编号 ' + U.esc(p.ipId) : ''}</div></div>
+        <button class="ipg-modal-x" data-close title="关闭" aria-label="关闭">✕</button>
+      </div>
+      <div class="ipg-modal-bd">
+        <div class="ipg-am-stats">
+          ${stats.map((s) => `<div class="ipg-am-stat">${ico(s[0], 16)}<b>${U.esc(String(s[1]))}</b><span>${U.esc(s[2] || '')}</span></div>`).join('')}
+        </div>
+        ${pct != null ? `<div class="ipg-arch-prog"><div class="ipg-arch-bar"><i style="width:${pct}%"></i></div><b>${pct}%</b></div>` : ''}
+        <div class="ipg-am-groups">${groups.map(archGroupHtml).join('')}</div>
+      </div>
+      <div class="ipg-modal-ft">
+        ${o.editable ? `<button class="ipg-btn primary" data-act="go" data-view="profile-edit">填写 / 修改档案</button>` : ''}
+        ${o.editable ? `<button class="ipg-btn" data-act="prof-export-img">导出图片</button>
+        <button class="ipg-btn" data-act="prof-export-pdf">导出 PDF</button>` : ''}
+        <button class="ipg-btn ghost" data-close>关闭</button>
+      </div>
+    </div>`;
+    document.body.appendChild(mask);
+    mask.addEventListener('click', (ev) => {
+      const t = ev.target;
+      if (t === mask || (t.closest && t.closest('[data-close]'))) { mask.remove(); return; }
+      if (t.closest && t.closest('[data-act="go"]')) mask.remove();
+    });
+    return mask;
   }
 
   /* 小红书卡片网格 */
@@ -176,7 +225,8 @@
   function worksSection(o) {
     o = o || {};
     const cards = o.cards || [];
-    return `<div class="ipg-sec">${U.esc(o.title || '作品 · 来自证据柜')}${o.hint ? `<span class="ipg-sec-hint">${U.esc(o.hint)}</span>` : ''}</div>
+    const meta = ui.metaOf(o);
+    return `<div class="ipg-sec"><span class="ipg-hd-t">${ui.titleIc(o.title || '作品 · 来自证据柜')}${U.esc(o.title || '作品 · 来自证据柜')}</span>${meta ? `<span class="ipg-sec-hint">${U.esc(meta)}</span>` : ''}</div>
       ${cards.length ? cardsGrid(cards) : (o.empty || ui.empty('还没有作品', ''))}`;
   }
 
@@ -355,7 +405,7 @@
           <button class="ipg-icon-btn" data-act="prof-copy" data-hash="#/profile" title="分享 / 复制主页链接" aria-label="分享主页">${ico('share', 16)}</button>
           <button class="ipg-icon-btn" data-act="prof-qr" data-hash="#/profile" title="二维码" aria-label="显示 IP 主页二维码">${ico('qr', 16)}</button>
         </div>
-        ${heroHtml(p, meta)}
+        ${heroHtml(p, meta, true)}
         ${statsHtml([
           ['users', Number(p.fans) || 0, '粉丝'],
           ['heart', Number(p.likes) || 0, '点赞'],
@@ -369,21 +419,15 @@
             overall: radar.overall,
             status: six.status,
             tone,
-            hint: '点维度进入工作台',
             chips: [['标红', six.reds.length], ['黄码', six.ambers.length], ['已核', six.evidenceCount]]
           })}
           ${archiveCard({
             id: 'ipgArchive',
             title: '档案',
-            hint: `完整度 ${comp.pct}% · 必填未完成 ${comp.missing.length} 项`,
-            pct: comp.pct,
-            groups: archiveGroups(p),
-            actions: `<button class="ipg-btn primary" data-act="go" data-view="profile-edit">去填写 / 修改档案 →</button>
-              <button class="ipg-btn" data-act="prof-export">导出档案为图片或 PDF</button>`
+            groups: archiveGroups(p)
           })}
           ${worksSection({
             title: '作品 · 来自证据柜',
-            hint: '小红书卡片：图片 / 标题 / 简介 / 上传时间；点任意一张看完整内容',
             cards: workFeed(state).map((it) => workCard(it, undefined, state)),
             empty: ui.empty('证据柜还是空的', '去「证据输入」录入代表作')
           })}
@@ -674,6 +718,22 @@
       openQrModal(p, shareUrl(ctx.data('hash') || '#/profile'));
       return { render: false };
     },
+    'prof-arch-more'(el, ctx) {
+      const p = ctx.state.profile || P().seed();
+      const comp = IPM.data.profile.completeness(p);
+      openArchiveModal({
+        profile: p,
+        groups: archiveGroups(p),
+        pct: comp.pct,
+        stats: [
+          ['users', Number(p.fans) || 0, '粉丝'],
+          ['heart', Number(p.likes) || 0, '点赞'],
+          ['grid', (ctx.state.evidence || []).length, '作品']
+        ],
+        editable: true
+      });
+      return { render: false };
+    },
     'prof-badge'(el, ctx) {
       const id = ctx.data('id');
       const b = ((ctx.state.profile || {}).achievements || []).find((x) => x.id === id);
@@ -803,7 +863,7 @@
 
   /* 供 IP 集合账号主页 / 证据柜卡片复用（同一套排版） */
   IPM.profilePage = {
-    ico, avatar, heroHtml, statsHtml, radarCard, archiveCard, archiveGroups, cardsGrid, coverHtml, card, worksSection, detailHtml,
+    ico, avatar, heroHtml, statsHtml, radarCard, archiveCard, archiveGroups, openArchiveModal, cardsGrid, coverHtml, card, worksSection, detailHtml,
     workCard, workFeed, feedItem, recMedia, hydrateMedia, WORK_DIMS,
     featuredIds, isFeatured, featBadge, FEATURED_MAX, featuredIsDefault, defaultFeaturedIds,
     shareUrl, copyShare, openQr: openQrModal, actions: ACTIONS, notFound

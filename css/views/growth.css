@@ -20,7 +20,7 @@
 }
 .ai-red-tag code {
   font-family: var(--mono); font-size: 9.5px; letter-spacing: .04em;
-  color: var(--red); white-space: nowrap;
+  color: var(--red-ink); white-space: nowrap;
 }
 
 /* 四类工具芯片 */
@@ -56,7 +56,7 @@
 .ai-truth-hits { display: flex; flex-wrap: wrap; gap: 6px; }
 .ai-truth-tag {
   padding: 3px 8px; border: 1px solid rgba(245,158,11,.3); border-radius: 2px;
-  background: var(--amber-pale); color: var(--amber); font-size: 10.5px;
+  background: var(--amber-pale); color: var(--amber-ink); font-size: 10.5px;
   overflow-wrap: anywhere;
 }
 
@@ -197,11 +197,11 @@
   flex: none; padding: 2px 7px; border-radius: 2px; font-size: 10px; white-space: nowrap;
 }
 .cb-task-st.t-blue { background: var(--blue-pale); color: var(--blue); }
-.cb-task-st.t-amber { background: var(--amber-pale); color: var(--amber); }
+.cb-task-st.t-amber { background: var(--amber-pale); color: var(--amber-ink); }
 .cb-task-st.t-ink { background: rgba(16,24,40,.1); color: var(--muted); }
 .cb-task-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .cb-meta { font-size: 10.5px; color: var(--muted-2); overflow-wrap: anywhere; }
-.cb-meta.warn { color: var(--amber); }
+.cb-meta.warn { color: var(--amber-ink); }
 .cb-meta.bad { color: var(--red); }
 .cb-goal { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; }
 
@@ -217,7 +217,7 @@
 .cb-role.need b { color: var(--red); }
 .cb-role.full { border-color: rgba(34,176,125,.28); background: var(--green-pale); color: var(--green); }
 .cb-role i { font-style: normal; font-size: 9.5px; opacity: .85; }
-.cb-gap { font-size: 10.5px; color: var(--amber); overflow-wrap: anywhere; }
+.cb-gap { font-size: 10.5px; color: var(--amber-ink); overflow-wrap: anywhere; }
 .cb-gap.ok { color: var(--green); }
 
 /* 交付物 / 要求 */

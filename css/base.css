@@ -14,7 +14,7 @@ body{
 img{max-width:100%;display:block}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0}
-a{color:var(--accent);text-decoration:none}
+a{color:var(--accent-text);text-decoration:none}
 h1,h2,h3,h4,p,ul,ol{margin:0}
 ul,ol{padding-left:18px}
 
@@ -31,7 +31,7 @@ body::before{
 
 /* 排版 ------------------------------------------------------------------ */
 .h1{font-size:23px;line-height:1.32;font-weight:700;letter-spacing:-.015em;margin:0}
-.h1 em{font-style:normal;color:var(--accent)}
+.h1 em{font-style:normal;color:var(--accent-text)}
 .h2{font-size:18px;line-height:1.36;font-weight:650;letter-spacing:-.01em;margin:0}
 .h3{font-size:15px;font-weight:600;line-height:1.4;margin:0}
 .eyebrow{

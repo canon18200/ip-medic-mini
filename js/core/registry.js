@@ -165,8 +165,8 @@
       dock.innerHTML = nav.TABS.map((t) => tabLink(t, t.id === tab.id)).join('');
     }
 
-    /* 一级板块栏：IP 主页 / 账号主页 / 公开作品详情不显示顶部黑色板块标签（2026-12-12） */
-    const HIDE_SUBNAV = { profile: 1, public: 1, pubwork: 1 };
+    /* 一级板块栏：IP 主页 / 账号主页 / 公开作品详情 / IP 社区 不显示顶部黑色板块标签（2026-12-12） */
+    const HIDE_SUBNAV = { profile: 1, public: 1, pubwork: 1, collection: 1 };
     const sub = document.getElementById('subnav');
     if (sub) {
       if (HIDE_SUBNAV[cur]) {
