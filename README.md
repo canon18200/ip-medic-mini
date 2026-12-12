@@ -11,10 +11,12 @@
 |---|---|
 | 🌐 **应用首页（点开即用）** | **<https://canon18200.github.io/ip-medic-mini/>** |
 | 📦 源码仓库 | <https://github.com/canon18200/ip-medic-mini> |
-| 📱 手机扫码访问 | [`分享/github-pages-预览二维码.png`](分享/github-pages-预览二维码.png)（= 下图） |
+| 📱 手机扫码访问 | [点此打开二维码图片](https://canon18200.github.io/ip-medic-mini/%E5%88%86%E4%BA%AB/github-pages-%E9%A2%84%E8%A7%88%E4%BA%8C%E7%BB%B4%E7%A0%81.png)（仓库内路径：`分享/github-pages-预览二维码.png`） |
 
-![GitHub Pages 在线预览二维码](分享/github-pages-预览二维码.png)
-
+> ⚠️ 本机/部分网络（含中国大陆）**无法访问** `raw.githubusercontent.com` 与 `camo.githubusercontent.com`，
+> 所以 README 里不放内嵌图片（会显示裂图）；请点上表的「二维码图片」链接（走 `github.io`，可直接打开），
+> 或直接从仓库下载该 PNG 文件。
+>
 > **Pages 版 = 纯静态前端**：检测不到 `/api/*` 会自动进入「本地模式」，数据存浏览器 localStorage / IndexedDB，
 > 刷新/换设备不共享。需要**账号登录、服务器端上传、`/admin` 管理后台、多人共享数据**时，
 > 请在本机跑 `python server.py`（见「一、打开方式」）。
