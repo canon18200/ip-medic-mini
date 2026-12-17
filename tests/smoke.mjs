@@ -739,7 +739,7 @@ if (state) {
 
     /* 每个注册视图都必须能在导航里被找到（dim 走 alias；overview 已废弃） */
     const inNav = new Set(nav.allViews());
-    const offline = ['dim', 'overview', 'profile-edit', 'materials', 'storage', 'decompose', 'onboarding', 'studio', 'collab', 'fourbody', 'workflow', 'failure', 'principles', 'audit', 'settings', 'work', 'public', 'pubwork', 'login'];
+    const offline = ['dim', 'overview', 'profile-edit', 'materials', 'storage', 'decompose', 'onboarding', 'studio', 'collab', 'fourbody', 'workflow', 'failure', 'principles', 'audit', 'settings', 'work', 'public', 'pubwork', 'login', 'register'];
     const orphan = Object.keys(IPM.views).filter((id) => !inNav.has(id) && !offline.includes(id));
     (!orphan.length) ? ok(`全部 ${Object.keys(IPM.views).length} 个视图已归档（创作页 + 拆解子页 + 画布 + 性价比明细已下线）`) : bad('有视图不在导航树内：' + orphan.join(', '));
     (!prof.includes('href="#/profile-edit"')) ? ok('IP 主页入口已删除（档案填写页仍可从其他位置进入）') : bad('IP 主页仍有功能入口');
@@ -1165,9 +1165,59 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261217b') && indexHtml10.includes('js/views/login.js?v=20261217b')
-    && indexHtml10.includes('content="20261217b"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js · 构建号 20261217b') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261217c') && indexHtml10.includes('js/views/login.js?v=20261217c')
+    && indexHtml10.includes('js/views/register.js?v=20261217c') && indexHtml10.includes('content="20261217c"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217c') : bad('index.html 未接线登录页或构建号未升');
+}
+
+/* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
+group('17. 2026-12-17 注册页（与登录页 v2 同风格 · 学号/手机号/验证码/密码）');
+if (state) {
+  const loginJs = fs.readFileSync(path.join(APP, 'js/views/login.js'), 'utf8');
+  const loginCss = fs.readFileSync(path.join(APP, 'css/login.css'), 'utf8');
+
+  (IPM.views.register && typeof IPM.views.register.render === 'function')
+    ? ok('注册页视图已注册（views.register）') : bad('注册页视图未注册');
+
+  (/'login-reg'\(el, ctx\) \{ ctx\.go\('register'\); return \{ render: false \}; \}/.test(loginJs))
+    ? ok('登录页「注册新账号」→ 跳转注册页（不再是 toast）') : bad('登录页注册入口未接到注册页');
+
+  /* gate=login 时允许 register 路由（登录门只放行 login / register） */
+  const oldHash = location.hash;
+  IPM.app.gate = 'login';
+  location.hash = '#/register';
+  IPM.app.render();
+  const regHtml = document.getElementById('stage').innerHTML;
+  const regNeeds = ['register-view', '注册新账号', '用学号与手机号注册，登录后可继续填写六维档案',
+    '学号', '手机号', '短信验证码', '设置密码', '确认密码',
+    'regSid', 'regPhone', 'regCode', 'regPwd', 'regPwd2',
+    '获取验证码', '注册并登录', '已有账号，去登录', '先不登录，随便看看',
+    'data-act="register-consent"', '我已阅读并同意《用户协议》与《隐私政策》',
+    'lg-hero-img', 'assets/login-hero.png'];
+  const regMiss = regNeeds.filter((x) => !regHtml.includes(x));
+  (!regMiss.length)
+    ? ok('登录门内可进入注册页：同款 Hero + 学号/手机号/验证码/设置密码/确认密码 + 注册并登录 + 协议勾选')
+    : bad('注册页缺少：' + regMiss.join(', '));
+
+  const regActs = IPM.views.register.actions || {};
+  (['register-submit', 'register-consent', 'register-code', 'register-login', 'register-guest'].every((k) => typeof regActs[k] === 'function'))
+    ? ok('注册页动作齐全：提交 / 协议勾选 / 获取验证码 / 去登录 / 游客进入') : bad('注册页动作缺失');
+
+  (/\.lg-code-row\{/.test(loginCss) && /\.lg-send\{/.test(loginCss) && /\.register-view \.lg-body\{/.test(loginCss))
+    ? ok('注册页样式：验证码输入行 + 获取验证码按钮 + 与登录页共用 Hero / 输入 / 胶囊按钮') : bad('注册页样式缺失');
+
+  (/document\.body\.classList\.toggle\('login-mode', r\.id === 'login' \|\| r\.id === 'register'\)/
+    .test(fs.readFileSync(path.join(APP, 'js/core/registry.js'), 'utf8')))
+    ? ok('注册页也挂 login-mode（隐藏 dock / subnav / more-fab）') : bad('注册页未挂 login-mode');
+
+  (!IPM.nav.allViews().includes('register'))
+    ? ok('注册页不进导航树（登录门内二级页面）') : bad('注册页不应出现在导航里');
+
+  /* 恢复现场，后续汇总 */
+  location.hash = oldHash;
+  IPM.login.enter();
+  (!document.getElementById('stage').innerHTML.includes('register-view'))
+    ? ok('从注册页可返回登录 / 进入 App（登录门放行后不再拦截）') : bad('登录门未放行');
 }
 
 /* ------------------------------------------------------------------ 汇总 */

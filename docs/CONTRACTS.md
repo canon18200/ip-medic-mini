@@ -297,3 +297,15 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 协议 | `.lg-consent[role=checkbox]`；未勾选时登录被拦截并提示（行内 `.lg-err`）|
 | 动作 | `login-submit` / `login-consent` / `login-guest` / `login-reg` |
 | 构建号 | `20261217b` |
+
+
+### 9.9 注册页契约（2026-12-17 · 与登录页 v2 同风格）
+
+| 契约 | 说明 |
+|---|---|
+| 入口 | 登录页 `data-act="login-reg"` 调 `ctx.go('register')`；`app.gate === 'login'` 时 `#/register` 不被踢回登录页（只放行 login / register） |
+| 版式 | `.register-view` 含同款 `.lg-hero`；标题「注册新账号」；5 个字段 #regSid / #regPhone / #regCode / #regPwd / #regPwd2；`data-act="register-submit"`「注册并登录」；`.lg-send`「获取验证码」；协议 `[data-act="register-consent"]` |
+| 动作 | `register-submit` / `register-consent` / `register-code` / `register-login` / `register-guest` |
+| 校验 | 学号 / 手机号（11 位）/ 验证码（6 位）/ 密码 ≥ 6 / 两次一致 / 勾选协议 |
+| 落地 | 注册成功 → `IPM.login.enter('profile')` → 个人 IP 页；「已有账号，去登录」→ 登录页 |
+| 构建号 | 20261217c |

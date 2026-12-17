@@ -92,10 +92,10 @@
     </div>`;
   }
 
-  /* 进入 App（登录门放行） */
-  function enter() {
+  /* 进入 App（登录门放行）；next 指定落地视图（注册成功后用 'profile' 离开 #/register） */
+  function enter(next) {
     try { IPM.app.gate = null; } catch (e) { /* noop */ }
-    try { IPM.app.render(); } catch (e) { /* noop */ }
+    try { if (next) IPM.app.go(next); else IPM.app.render(); } catch (e) { /* noop */ }
   }
 
   function logout() {
@@ -142,10 +142,7 @@
         try { ctx.toast('已进入游客模式 · 数据仅保存在本机'); } catch (e) { /* noop */ }
         return { render: false };
       },
-      'login-reg'(el, ctx) {
-        ctx.toast('演示环境未接入账号注册，可输入任意账号 + 密码登录');
-        return { render: false };
-      }
+      'login-reg'(el, ctx) { ctx.go('register'); return { render: false }; }
     }
   });
 })(typeof globalThis !== 'undefined' ? (globalThis.IPM = globalThis.IPM || {}) : (this.IPM = this.IPM || {}));

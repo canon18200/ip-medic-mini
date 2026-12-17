@@ -93,3 +93,23 @@ body.login-mode .more-fab{ display:none !important; }
   body.login-mode{ background:#F5F6F8; }
   .login-view{ min-height:100%; box-shadow:0 20px 60px rgba(29,33,41,.10); }
 }
+
+/* ============================================================================
+   注册页（2026-12-17 · 与登录页 v2 同一套设计语言）
+   复用 .login-view / .lg-hero / .lg-field / .lg-input / .lg-submit / .lg-consent
+   ========================================================================== */
+.register-view .lg-body{ padding-top:20px; }
+.register-view .lg-form{ gap:14px; margin-top:18px; }
+
+/* 短信验证码行：输入框 + 「获取验证码」按钮 */
+.lg-code-row{ display:flex; align-items:center; gap:8px; }
+.lg-code-row .lg-input{ flex:1; min-width:0; }
+.lg-send{
+  flex:none; height:48px; padding:0 14px;
+  border:1px solid rgba(243,112,33,.28); border-radius:14px;
+  background:var(--accent-soft); color:var(--accent-text);
+  font-size:13px; font-weight:600; white-space:nowrap; cursor:pointer;
+  transition:background .15s;
+}
+.lg-send:active{ background:var(--accent-2); }
+.lg-send.sent{ color:var(--muted); border-color:var(--line); background:var(--card-2); }
