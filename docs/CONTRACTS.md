@@ -282,7 +282,18 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 设计令牌 | `--accent #F37021` · `--bg #F5F6F8` · `--r 16px` · `--radar-1 #FFFFFF` / `--radar-2 #FFF4EC`（tokens 断言） |
 | 登录门 | `IPM.app.gate === 'login'` 时 `IPM.app.render()` 必须在 `#stage` 渲染 `.login-view`（含 #lgAccount / #lgPassword / data-act="login-submit"）；`IPM.login.enter()` 后 gate=null 且进入原 App |
 | 登录页不进导航 | `IPM.nav.allViews()` 不含 `login`；4 个底部 tab 仍为 me/db/ip/col |
-| 登录页动作 | `login-submit` / `login-eye` / `login-code` / `login-reg` 均有处理函数（契约测试自动覆盖） |
-| 登录页样式 | `css/login.css` 存在并被 index.html 以 `?v=20261217a` 引用；`body.login-mode` 下隐藏 dock/subnav |
+| 登录页动作 | `login-submit` / `login-consent` / `login-guest` / `login-reg` 均有处理函数（契约测试自动覆盖） |
+| 登录页样式 | `css/login.css` 存在并被 index.html 以 `?v=20261217b` 引用；`body.login-mode` 下隐藏 dock/subnav |
 | 雷达 | 白卡 + 橙线：#F37021（有效性）/ #1677C4（数量）/ #C1372F（质量） |
 | 成功判据 | `?login=skip` 可跳过登录门（截图/自动化）；刷新后再次出现登录页（内存态 gate） |
+
+
+### 9.8 登录页 v2（2026-12-17 最新参考图改版）
+
+| 契约 | 说明 |
+|---|---|
+| 顶部 Hero | `.lg-hero-img` 指向 `assets/login-hero.png`（591×450），全宽显示 |
+| 表单结构 | 标签「学号 / 手机号」+ #lgAccount；标签「密码」+ #lgPassword；`.lg-submit` 登录；`.lg-links` 两个文字链 |
+| 协议 | `.lg-consent[role=checkbox]`；未勾选时登录被拦截并提示（行内 `.lg-err`）|
+| 动作 | `login-submit` / `login-consent` / `login-guest` / `login-reg` |
+| 构建号 | `20261217b` |

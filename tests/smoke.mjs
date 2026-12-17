@@ -1128,15 +1128,17 @@ if (state) {
   IPM.app.gate = 'login';
   IPM.app.render();
   const loginHtml = document.getElementById('stage').innerHTML;
-  const loginNeeds = ['login-view', '欢迎回来', 'lgAccount', 'lgPassword', 'data-act="login-submit"',
-    '验证码登录', '注册账号', '登录后继续你的 IP 创作与档案管理', '<svg class="lg-art"'];
+  const loginNeeds = ['login-view', 'lg-hero', 'assets/login-hero.png', '欢迎回来', '用学号或手机号继续',
+    '学号 / 手机号', '密码', 'lgAccount', 'lgPassword', 'data-act="login-submit"',
+    '先不登录，随便看看', '注册新账号', 'data-act="login-consent"', '我已阅读并同意《用户协议》与《隐私政策》'];
   const loginMiss = loginNeeds.filter((x) => !loginHtml.includes(x));
-  (!loginMiss.length) ? ok('登录门生效：打开 App → 显示登录页（欢迎回来 · 账号/密码 · 登录按钮 · 吉祥物）') : bad('登录页缺少：' + loginMiss.join(', '));
+  (!loginMiss.length) ? ok('登录门生效：打开 App → 显示登录页（Hero 插画 · 欢迎回来 · 带标签账号/密码 · 登录按钮 · 协议勾选）') : bad('登录页缺少：' + loginMiss.join(', '));
 
   (/\.login-view\{/.test(loginCss) && /\.lg-submit\{[\s\S]*background:var\(--accent\)/.test(loginCss)
-    && /\.lg-art\{[^}]*width:168px; height:150px/.test(loginCss)
+    && /\.lg-hero-img\{[^}]*width:100%/.test(loginCss) && /\.lg-consent\.on \.lg-ck/.test(loginCss)
+    && fs.existsSync(path.join(APP, 'assets/login-hero.png'))
     && /body\.login-mode \.dock/.test(loginCss))
-    ? ok('登录页样式：白底独立屏（隐藏 dock/subnav）· 橙色主按钮 · 168×150 吉祥物')
+    ? ok('登录页样式：白底独立屏（隐藏 dock/subnav）· Hero 插画 · 橙色胶囊主按钮 · 协议勾选')
     : bad('登录页样式缺失');
 
   (!IPM.nav.allViews().includes('login'))
@@ -1148,8 +1150,8 @@ if (state) {
     ? ok('点击登录 → 通过登录门 → 进入原 App（不新增/不删除任何板块）') : bad('登录后未进入 App');
 
   const acts10 = IPM.views.login.actions || {};
-  (['login-submit', 'login-eye', 'login-code', 'login-reg'].every((k) => typeof acts10[k] === 'function'))
-    ? ok('登录页动作齐全：提交 / 显示密码 / 验证码登录 / 注册账号（后两者给出演示提示，不是死按钮）')
+  (['login-submit', 'login-consent', 'login-guest', 'login-reg'].every((k) => typeof acts10[k] === 'function'))
+    ? ok('登录页动作齐全：提交 / 协议勾选 / 先不登录随便看看 / 注册新账号（后两者给出演示提示或放行，不是死按钮）')
     : bad('登录页动作缺失');
 
   (IPM.nav.TABS.length === 4 && IPM.nav.TABS.map((t) => t.id).join(',') === 'me,db,ip,col')
@@ -1163,9 +1165,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261217a') && indexHtml10.includes('js/views/login.js?v=20261217a')
-    && indexHtml10.includes('content="20261217a"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js · 构建号 20261217a') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261217b') && indexHtml10.includes('js/views/login.js?v=20261217b')
+    && indexHtml10.includes('content="20261217b"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js · 构建号 20261217b') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* ------------------------------------------------------------------ 汇总 */
