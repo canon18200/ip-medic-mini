@@ -264,6 +264,8 @@
       document.body.classList.toggle('evp-mode', r.id === 'sixdim-form' || r.id === 'evidence-input' || r.id === 'evidence');
       /* 2026-12-17：IP 体检页（dims）也改用页内页头 + 三 tab */
       document.body.classList.toggle('dim-mode', r.id === 'dims');
+      /* 2026-12-17：IP 社区页（collection）按最新参考图（隐藏 ⋯ 浮动钮） */
+      document.body.classList.toggle('col-mode', r.id === 'collection');
     }
     const prev = app.current;
     app.current = { id: r.id, param: r.param };

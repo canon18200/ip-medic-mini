@@ -896,3 +896,45 @@ body.dim-mode .more-fab{ display:none !important; }
   .view.dmp{ max-width:660px; margin-left:auto; margin-right:auto; width:100%; }
   .dmp .dmp-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+
+/* ============================================================================
+   2026-12-17 · IP 社区 v2（collection）—— 按最新参考图
+   标题 + 分类 tab →「热门 IP / 查看全部」大图卡 →「同方向的人」→ 全部分类
+   ========================================================================== */
+body.col-mode .more-fab{ display:none !important; }
+
+.cmp .cmp-top{ position:sticky; top:0; z-index:40; margin:-12px -12px 0; padding:10px 16px 0; background:var(--bg); }
+.cmp .cmp-title{ margin:0; font-size:22px; font-weight:800; color:var(--text); line-height:1.3; }
+.cmp .cmp-tabs{ display:flex; gap:4px; overflow-x:auto; padding:8px 0 10px; scrollbar-width:none; }
+.cmp .cmp-tabs::-webkit-scrollbar{ display:none; }
+.cmp .cmp-tab{ flex:none; display:inline-flex; align-items:center; height:34px; padding:0 15px; border:0; border-radius:999px; background:transparent; color:var(--text-2); font-size:13.5px; font-weight:600; cursor:pointer; }
+.cmp .cmp-tab.on{ background:var(--accent); color:#fff; }
+.cmp .cmp-hd{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:2px 2px 8px; }
+.cmp .cmp-hd h2{ margin:0; font-size:22px; font-weight:800; color:var(--text); }
+.cmp .cmp-more{ font-size:13px; font-weight:700; color:var(--accent); text-decoration:none; }
+.cmp .cmp-same-tag{ font-size:12px; color:var(--muted); }
+.cmp .cmp-hot{ margin-top:2px; }
+
+.cmp .col-hot{ border:0; border-radius:22px; overflow:hidden; background:var(--card); box-shadow:var(--sh-1); }
+.cmp .col-hot:hover{ transform:translateY(-2px); box-shadow:var(--sh-2); border-color:transparent; }
+.cmp .col-hotgrid{ gap:14px; }
+.cmp .cmp-cover{ position:relative; display:grid; place-items:center; width:100%; aspect-ratio:1/1.06; overflow:hidden; }
+.cmp .cmp-cover.cv1{ background:linear-gradient(155deg,#FFD9BF,#FFEEDF 55%,#FFC9A4); }
+.cmp .cmp-cover.cv2{ background:linear-gradient(155deg,#BFE9FF,#EAF6FF 55%,#9AD9F7); }
+.cmp .cmp-cover.cv3{ background:linear-gradient(155deg,#DAD4FF,#F3F0FF 55%,#B9AEF7); }
+.cmp .cmp-cover.cv4{ background:linear-gradient(155deg,#B8F1EC,#E8FBF8 55%,#86DCD4); }
+.cmp .cmp-cover-ava{ width:96px; height:96px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.9); color:var(--ink); font-size:44px; font-weight:800; box-shadow:0 6px 20px rgba(29,33,41,.10); }
+.cmp .cmp-cover-ic{ position:absolute; right:12px; bottom:10px; font-size:22px; opacity:.75; }
+.cmp .cmp-hot-bd{ display:flex; flex-direction:column; gap:5px; padding:12px 14px 14px; min-width:0; }
+.cmp .cmp-hot-bd b{ font-size:15px; font-weight:700; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); }
+.cmp .cmp-hot-bd i{ font-style:normal; font-size:12px; color:var(--muted); line-height:1.45; }
+
+.cmp .cmp-same{ margin-top:8px; }
+.cmp .cmp-same .cmp-hd{ margin-top:4px; }
+
+@media (min-width:700px){
+  .view.cmp{ max-width:660px; margin-left:auto; margin-right:auto; width:100%; }
+}
+
+/* 2026-12-17 IP 社区 v2 修正：.view 是 grid，10 个横向 tab 的 max-content 会把隐式列撑宽 */
+.view.cmp{ grid-template-columns:minmax(0,1fr); }

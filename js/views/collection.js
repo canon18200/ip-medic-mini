@@ -10,32 +10,34 @@
   const C = () => IPM.data.collection;
 
   function currentCat(state) {
-    const c = (state.ui && state.ui.colCat) || 'sport';
-    return C().catOf(c) ? c : 'sport';
+    /* 2026-12-17 IP 社区 v2：分类 tab 选中项（默认「全部」） */
+    const c = (state.ui && state.ui.colCat) || 'all';
+    return (c === 'all' || C().catOf(c)) ? c : 'all';
   }
   function currentSort(state) {
     return (state.ui && state.ui.colSort) === 'fans' ? 'fans' : 'likes';
   }
 
-  /* 热门 IP 卡片：小红书式两列卡（封面 + 昵称 + 一句话 + 三项数据） */
+  /* 热门 IP 卡片（2026-12-17 参考图）：大封面 + 名字 + 「分类 · 1.2 万 关注」 */
   function hotCard(a, i) {
     const cat = C().catOf(a.cat);
     return `<a class="col-hot" href="#/public/${U.esc(a.id)}">
-      <span class="col-hot-cv cv${(i % 4) + 1}">
-        <em class="col-hot-no">${i + 1}</em>
-        <span class="col-hot-ava">${U.esc((a.name || 'I').slice(0, 1))}</span>
+      <span class="cmp-cover cv${(i % 4) + 1}">
+        <span class="cmp-cover-ava">${U.esc((a.name || 'I').slice(0, 1))}</span>
+        <span class="cmp-cover-ic" aria-hidden="true">${U.esc(cat ? cat.icon : '')}</span>
       </span>
-      <span class="col-hot-bd">
+      <span class="cmp-hot-bd">
         <b>${U.esc(a.name)}</b>
-        <i>${U.esc(a.tagline)}</i>
-        <span class="col-hot-meta">
-          <span>👥 ${C().fmt(a.fans)}</span>
-          <span>♥ ${C().fmt(a.likes)}</span>
-          <span>▣ ${a.works.length}</span>
-        </span>
-        <span class="col-hot-cat">${U.esc(cat ? cat.name : '')}</span>
+        <i>${U.esc(cat ? cat.name : '')} · ${C().fmt(a.fans)} 关注</i>
       </span>
     </a>`;
+  }
+
+  /* 2026-12-17：横向分类 tab（全部 + 9 个分类），点击过滤「热门 IP」 */
+  function catTabs(state) {
+    const sel = currentCat(state);
+    const one = (id, name) => `<button type="button" class="cmp-tab${sel === id ? ' on' : ''}" data-act="col-cat" data-cat="${U.esc(id)}">${U.esc(name)}</button>`;
+    return `<nav class="cmp-tabs" aria-label="IP 社区分类">${one('all', '全部')}${C().CATS.map((c) => one(c.id, c.name)).join('')}</nav>`;
   }
 
   /* 分类卡片：两列，点击进入该分类列表页 */
@@ -80,26 +82,54 @@
     </a>`;
   }
 
-  /* 社区首页：最上面是热门 IP（两排，每排两张 = 4 个），下面是分类卡片（每排两张） */
+  /* 社区首页（2026-12-17 参考图）：标题 + 分类 tab →「热门 IP / 查看全部」4 张 →「同方向的人」→ 全部分类 */
   function collectionView(state) {
-    const hot = C().ranking('all', 'likes').slice(0, 4);
+    const sel = currentCat(state);
+    const hot = C().ranking(sel, 'likes').slice(0, 4);
     const counts = C().counts();
-    return `<div class="view col-view">
-      <section class="col-sec">
-        <h3 class="col-sec-hd"><span class="hd-ic" aria-hidden="true">🔥</span>热门 IP</h3>
-        <div class="col-hotgrid">
-          ${hot.map((a, i) => hotCard(a, i)).join('')}
-        </div>
+    /* 同方向的人：全部时取「兴趣」方向（非遗）；选了分类就跟这个分类 */
+    const sdCat = C().catOf(sel === 'all' ? 'interest' : sel) || C().CATS[0];
+    const sdTag = String(sdCat.desc || '').split('、')[0] || sdCat.name;
+    const sdList = C().ranking(sdCat.id, 'likes').slice(0, 3);
+
+    return `<div class="view col-view cmp">
+      <header class="cmp-top">
+        <h1 class="cmp-title">IP 社区</h1>
+        ${catTabs(state)}
+      </header>
+
+      <section class="cmp-hot">
+        <div class="cmp-hd"><h2>热门 IP</h2><a class="cmp-more" href="#/collection/all">查看全部</a></div>
+        <div class="col-hotgrid">${hot.map((a, i) => hotCard(a, i)).join('')}</div>
+      </section>
+
+      <section class="cmp-same">
+        <div class="cmp-hd"><h2>同方向的人</h2><span class="cmp-same-tag">${U.esc(sdCat.name)} · ${U.esc(sdTag)}</span></div>
+        <div class="col-list cmp-people">${sdList.map((a, i) => row(state, a, i)).join('')}</div>
       </section>
 
       <section class="col-sec">
-        <h3 class="col-sec-hd"><span class="hd-ic" aria-hidden="true">🗂️</span>分类</h3>
+        <h3 class="col-sec-hd"><span class="hd-ic" aria-hidden="true">🗂️</span>全部分类</h3>
         <div class="col-catgrid">
           ${C().CATS.map((c) => catCard(c, counts[c.id] || 0)).join('')}
         </div>
       </section>
 
       ${ui.hint('怎么用', '先找到和你同一分类、但排名靠前的账号：看他发什么、怎么举证、怎么承接；再回「拆解」页把自己的账号拆一遍。')}
+    </div>`;
+  }
+
+  /* 2026-12-17「查看全部」：全部 IP 的排序列表页（#/collection/all） */
+  function allListView(state) {
+    const s = currentSort(state);
+    const list = C().ranking('all', s);
+    return `<div class="view col-view">
+      <div class="col-cattop">
+        <a class="btn ghost" href="#/collection">← 返回 IP 社区</a>
+        ${sortBar(state)}
+      </div>
+      <h3 class="col-sec-hd"><span class="hd-ic" aria-hidden="true">🌐</span>全部 IP · ${list.length}</h3>
+      <div class="col-list">${list.map((a, i) => row(state, a, i)).join('')}</div>
     </div>`;
   }
 
@@ -269,7 +299,9 @@
     short: 'IP 社区',
     icon: '集',
     render: (state, param) => {
-      const c = C().catOf(String(param || ''));
+      const p = String(param || '');
+      if (p === 'all') return allListView(state);
+      const c = C().catOf(p);
       return c ? catListView(state, c) : collectionView(state);
     },
     /* 分类标签只排一行：鼠标按住左右拖动看更多（触摸设备走原生横滑）。
@@ -318,6 +350,13 @@
       }, true);
     },
     actions: {
+      /* 2026-12-17：分类 tab 过滤（全部 + 9 个分类），过滤「热门 IP」与「同方向的人」 */
+      'col-cat'(el, ctx) {
+        ctx.state.ui = ctx.state.ui || {};
+        const v = el.getAttribute('data-cat') || 'all';
+        ctx.state.ui.colCat = v === 'all' || C().catOf(v) ? v : 'all';
+        IPM.store.save();
+      },
       'col-sort'(el, ctx) {
         ctx.state.ui = ctx.state.ui || {};
         ctx.state.ui.colSort = el.getAttribute('data-by') === 'fans' ? 'fans' : 'likes';

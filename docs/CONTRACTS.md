@@ -347,3 +347,18 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 保留 | #/dims 下方 homeDirections（你适合做哪一类 IP）与红线提示 |
 | 样式 | `.dmp` 块在 theme.css 末段；桌面 `.view.dmp` max-width 660 居中、dmp-grid 3 列 |
 | 构建号 | 20261217f |
+
+
+### 9.13 IP 社区 v2 契约（2026-12-17）
+
+| 契约 | 说明 |
+|---|---|
+| 范围 | collection 主页（`.view.col-view.cmp`）；body 加 `col-mode`（隐藏 .more-fab） |
+| 页头 | `.cmp-top` sticky：`.cmp-title` IP 社区 + `.cmp-tabs` 10 个 `button.cmp-tab[data-act=col-cat][data-cat]` |
+| 热门 IP | `.cmp-hot .cmp-hd h2` + `a.cmp-more[href="#/collection/all"]` + `.col-hotgrid` 4 × `a.col-hot`（.cmp-cover + .cmp-hot-bd） |
+| 同方向的人 | `.cmp-same .cmp-hd h2` + `.cmp-same-tag`（兴趣 · 非遗）；`.cmp-people` 3 × `.col-row` |
+| 全部分类 | `.col-catgrid` 9 × `.col-catcard` 保留 |
+| 查看全部 | `#/collection/all` → allListView：.col-cattop + col-sort + .col-list 26 × .col-row |
+| 新动作 | `col-cat`（data-cat：all 或分类 id）→ state.ui.colCat |
+| 样式 | `.cmp` 块在 theme.css 末段；`.view.cmp{grid-template-columns:minmax(0,1fr)}` |
+| 构建号 | 20261217g |
