@@ -249,12 +249,12 @@
 /* 拆解报告内：五个指数（2026-11-30） */
 .dv-idx{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
 .dv-idx-a{ display:grid; place-items:center; gap:2px; padding:10px 6px; border:1px solid var(--line);
-  border-top:2px solid #58a6ff; border-radius:var(--r-s); background:var(--card); }
+  border-top:2px solid #1677C4; border-radius:var(--r-s); background:var(--card); }
 .dv-idx-a span{ font-size:10.5px; color:var(--muted); }
 .dv-idx-a b{ font-size:20px; line-height:1.1; font-weight:750; color:var(--text); }
 .dv-idx-a em{ font-style:normal; font-size:10px; color:var(--muted); }
-.dv-idx-a.t-red{ border-top-color:#f85149; } .dv-idx-a.t-green{ border-top-color:#3fb950; }
-.dv-idx-a.t-purple{ border-top-color:#a371f7; } .dv-idx-a.t-amber{ border-top-color:#d29922; }
+.dv-idx-a.t-red{ border-top-color:#C1372F; } .dv-idx-a.t-green{ border-top-color:#12804A; }
+.dv-idx-a.t-purple{ border-top-color:#6A4BD8; } .dv-idx-a.t-amber{ border-top-color:#8A5200; }
 @media (max-width:760px){ .dv-idx{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
 
 

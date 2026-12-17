@@ -483,15 +483,15 @@ td,th{ border-bottom:1px solid var(--line-2); }
   display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 18px; }
 .rr-row{ display:inline-flex; align-items:center; gap:7px; margin:0; }
 .rr-line{ width:22px; height:3px; border-radius:2px; display:block; flex:none; }
-.rr-line.validity{ background:#2f81f7; }
-.rr-line.quantity{ background:#3fb950; }
-.rr-line.quality{ background:#f85149; }
+.rr-line.validity{ background:#F37021; }
+.rr-line.quantity{ background:#1677C4; }
+.rr-line.quality{ background:#C1372F; }
 .rr-lb{ font-size:11.5px; font-weight:600; color:var(--text-2); line-height:1.5; }
-/* 雷达图每个概念旁边的三个分数：蓝=有效性 / 绿=数量 / 红=质量（颜色由 SVG fill 决定） */
+/* 雷达图每个概念旁边的三个分数：橙=有效性 / 蓝=数量 / 红=质量（颜色由 SVG fill 决定） */
 .chart text.vals{ font-family:var(--mono); font-size:9.5px; font-weight:600; }
 /* 图例 / 维度列表里的三项数值，颜色与三条线一致 */
-.v-validity{ color:#58a6ff; }
-.v-quantity{ color:#3fb950; }
-.v-quality{ color:#f85149; }
+.v-validity{ color:#D95C12; }
+.v-quantity{ color:#1677C4; }
+.v-quality{ color:#C1372F; }
 .dim-radar-flex{ display:flex; gap:14px; align-items:center; }
 @media (max-width:640px){ .dim-radar-flex{ flex-direction:column; align-items:stretch; } .radar-rules{ flex:0 0 auto; } }

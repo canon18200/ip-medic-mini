@@ -1,0 +1,96 @@
+/* ============================================================================
+   IP-MEDIC v3 · css/login.css — 2026-12-17 登录页
+   参考附件：样式设计/1217/IP-MEDIC交互原型-演示.html · 01 登录页
+   白底 · 橙色唯一主操作 · 品牌行 → 吉祥物 → 欢迎回来 → 图标输入框 → 橙色登录按钮
+   → 辅助链接 → 页脚
+   ========================================================================== */
+
+/* 登录模式下收起 App 外壳（顶栏板块 / 底部标签栏 / 悬浮按钮）*/
+body.login-mode{ background:#fff; }
+body.login-mode::before{ display:none; }
+body.login-mode .app{ background:#fff; }
+body.login-mode .main-col{ background:#fff; }
+body.login-mode .stage{ background:#fff; }
+body.login-mode .subnav,
+body.login-mode .subnav2,
+body.login-mode .dock,
+body.login-mode .more-fab{ display:none !important; }
+
+.login-view{
+  width:100%; max-width:430px; margin:0 auto;
+  min-height:100%; box-sizing:border-box;
+  display:flex; flex-direction:column;
+  padding:14px 24px calc(20px + env(safe-area-inset-bottom,0px));
+  background:#fff; color:var(--text);
+}
+
+/* 品牌行 */
+.lg-brand{ display:flex; align-items:center; gap:10px; margin-top:6px; }
+.lg-logo{
+  width:36px; height:36px; border-radius:11px; background:var(--accent); color:#fff;
+  display:grid; place-items:center; flex:none;
+}
+.lg-logo-ic{ width:20px; height:20px; fill:currentColor; }
+.lg-brand-tx b{ display:block; font-size:18px; font-weight:700; line-height:1.25; }
+.lg-brand-tx span{ display:block; font-size:12px; color:var(--muted); line-height:1.2; }
+
+/* 吉祥物 */
+.lg-art{ display:block; margin:14px auto 6px; width:168px; height:150px; }
+
+/* 标题区 */
+.lg-h1{ font-size:24px; font-weight:700; line-height:1.35; text-align:center; margin:0; }
+.lg-lead{ text-align:center; font-size:13px; color:var(--text-2); margin:6px 0 16px; }
+
+/* 表单 */
+.lg-form{ display:flex; flex-direction:column; gap:10px; }
+.lg-field{
+  height:44px; box-sizing:border-box;
+  display:flex; align-items:center; gap:8px; padding:0 12px;
+  background:#F7F8FA; border:1px solid var(--line); border-radius:var(--r-m);
+  font-size:14px; color:var(--text);
+  transition:border-color .15s, background .15s, box-shadow .15s;
+}
+.lg-field:focus-within{ background:#fff; border-color:var(--accent); box-shadow:0 0 0 3px var(--focus-ring); }
+.lg-ico{ width:18px; height:18px; fill:var(--muted-2); flex:none; }
+.lg-field input{
+  flex:1; min-width:0; height:42px; border:0; outline:none; background:transparent;
+  font-size:14px; color:var(--text); padding:0;
+}
+.lg-field input::placeholder{ color:var(--muted-2); }
+.lg-eye{
+  flex:none; width:32px; height:32px; margin-right:-6px;
+  display:grid; place-items:center; border:0; background:transparent; color:var(--muted-2);
+  border-radius:var(--r-s); cursor:pointer;
+}
+.lg-eye-ic{ width:18px; height:18px; fill:currentColor; }
+.lg-eye.on{ color:var(--accent); }
+.lg-err{ margin:0; min-height:16px; font-size:12px; line-height:1.3; color:var(--red); text-align:left; }
+
+/* 主操作：唯一主题橙按钮（附件 btn.primary：44 高 · 12 圆角 · 橙色投影）*/
+.lg-submit{
+  width:100%; height:44px; min-height:44px; margin-top:0;
+  font-size:15px; font-weight:600; gap:6px;
+  border-radius:var(--r-m);
+  background:var(--accent); border-color:var(--accent); color:#fff;
+  box-shadow:0 6px 14px rgba(243,112,33,.28);
+}
+.lg-submit:active{ background:var(--accent-text); }
+.lg-login-ic{ width:18px; height:18px; fill:currentColor; }
+
+/* 辅助链接：验证码登录 / 注册账号 */
+.lg-aux{ display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--text-2); margin-top:12px; }
+.lg-link{
+  border:0; background:transparent; padding:4px 0; font:inherit; font-size:13px; color:var(--text-2);
+  cursor:pointer; min-height:30px;
+}
+.lg-link-strong{ color:var(--accent); font-weight:600; }
+
+/* 演示提示 + 页脚 */
+.lg-demo{ text-align:center; font-size:12px; color:var(--muted); margin:14px 0 0; }
+.lg-foot{ margin-top:auto; padding-top:18px; text-align:center; font-size:12px; color:var(--muted); line-height:1.6; }
+.lg-foot b{ color:var(--text-2); font-weight:600; }
+
+/* 桌面端：略微上移、留白更舒展（仍是同一张登录卡）*/
+@media (min-width:640px){
+  .login-view{ padding-top:34px; }
+}

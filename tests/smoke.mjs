@@ -93,6 +93,8 @@ for (const rel of scripts) {
 const IPM = globalThis.IPM;
 /* 测试环境跳过注册门禁；注册流程在 smoke 里单独验证 */
 IPM.store.patch((s) => { s.onboarding = { done: true, step: 3 }; });
+/* 2026-12-17 登录门：测试默认先通过登录页（登录页本身在 smoke 的「登录页」分组里单独验证） */
+if (IPM.login && IPM.login.enter) IPM.login.enter();
 if (!IPM) { bad('IPM 命名空间未建立'); process.exit(1); }
 ok(`已加载 ${scripts.length} 个脚本，注册视图 ${Object.keys(IPM.views || {}).length} 个`);
 
@@ -737,7 +739,7 @@ if (state) {
 
     /* 每个注册视图都必须能在导航里被找到（dim 走 alias；overview 已废弃） */
     const inNav = new Set(nav.allViews());
-    const offline = ['dim', 'overview', 'profile-edit', 'materials', 'storage', 'decompose', 'onboarding', 'studio', 'collab', 'fourbody', 'workflow', 'failure', 'principles', 'audit', 'settings', 'work', 'public', 'pubwork'];
+    const offline = ['dim', 'overview', 'profile-edit', 'materials', 'storage', 'decompose', 'onboarding', 'studio', 'collab', 'fourbody', 'workflow', 'failure', 'principles', 'audit', 'settings', 'work', 'public', 'pubwork', 'login'];
     const orphan = Object.keys(IPM.views).filter((id) => !inNav.has(id) && !offline.includes(id));
     (!orphan.length) ? ok(`全部 ${Object.keys(IPM.views).length} 个视图已归档（创作页 + 拆解子页 + 画布 + 性价比明细已下线）`) : bad('有视图不在导航树内：' + orphan.join(', '));
     (!prof.includes('href="#/profile-edit"')) ? ok('IP 主页入口已删除（档案填写页仍可从其他位置进入）') : bad('IP 主页仍有功能入口');
@@ -789,10 +791,10 @@ if (state) {
     ? ok('个人信息列表：每行无背景，只留左侧图标 + 右侧信息') : bad('个人信息列表仍有背景');
 
   /* 3. 六维雷达：卡片形式（上下左右都有间距），造型与其他卡片一致 */
-  (/\.ipg-card\.ipg-radar, \.dims-radar-card\{\s*background:linear-gradient\(160deg, var\(--radar-1\) 0%, var\(--radar-2\) 100%\);\s*border-color:transparent; border-radius:var\(--r-m\)/.test(themeCss)
+  (/\.ipg-card\.ipg-radar, \.dims-radar-card\{\s*background:linear-gradient\(160deg, var\(--radar-1\) 0%, var\(--radar-2\) 100%\);\s*border-color:transparent; border-radius:var\(--r\);/.test(themeCss)
     && /\.ipg-card\.ipg-radar\{ margin-top:12px; \}/.test(themeCss)
     && !/\.ipg-card\.ipg-radar, \.dims-radar-card\{\s*width:100vw/.test(themeCss))
-    ? ok('六维雷达：卡片形式，上下左右都有间距，造型与其他卡片一致') : bad('雷达未恢复卡片形式');
+    ? ok('六维雷达：卡片形式，上下左右都有间距，造型与其他卡片一致（16px 圆角）') : bad('雷达未恢复卡片形式');
 
   /* 4. 作品区前三个作品右上角有红色「代表作」标签 */
   const profHtml = document.getElementById('stage').innerHTML;
@@ -881,27 +883,27 @@ if (state) {
   const themeCss6 = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
   const tokensCss = fs.readFileSync(path.join(APP, 'css/tokens.css'), 'utf8');
 
-  /* 1. 设计令牌：活力奶油绿 + 近黑 + 鲜艳点缀 */
-  (/--bg:\s*#f2f7df/.test(tokensCss) && /--accent-2:\s*#a8dc6f/.test(tokensCss)
-    && /--accent:\s*#57a832/.test(tokensCss) && /--ink:\s*#141414/.test(tokensCss)
-    && /--radar-1:\s*#1f1f1f/.test(tokensCss) && /--r:\s*24px/.test(tokensCss)
-    && /--orange:\s*#f59e6b/.test(tokensCss) && /--pink:\s*#f7c9d6/.test(tokensCss))
-    ? ok('设计令牌：活力奶油绿画布 #f2f7df · 青柠 #a8dc6f · 可读绿 #57a832 · 近黑 #141414 · 橙/粉/蓝点缀')
-    : bad('设计令牌未换成活力奶油绿 + 近黑');
+  /* 1. 设计令牌（2026-12-17 焕新橙）：#F37021 主题 · #F5F6F8 画布 · 16px 圆角 */
+  (/--bg:\s*#F5F6F8/.test(tokensCss) && /--accent-2:\s*#FFE7D8/.test(tokensCss)
+    && /--accent:\s*#F37021/.test(tokensCss) && /--ink:\s*#1D2129/.test(tokensCss)
+    && /--radar-1:\s*#FFFFFF/.test(tokensCss) && /--r:\s*16px/.test(tokensCss)
+    && /--accent-soft:\s*#FFF4EC/.test(tokensCss))
+    ? ok('设计令牌：学院橙 #F37021 · 浅橙 #FFF4EC/#FFE7D8 · 画布 #F5F6F8 · 文本 #1D2129 · 16px 圆角')
+    : bad('设计令牌未换成 2026-12-17 焕新橙');
 
   /* 2. 上一版的冷蓝白硬编码已清干净 */
   (!/2f6fed|f4f7fd|0b1220|1b2a4a/.test(themeCss6) && !/2f6fed|f4f7fd|0b1220|1b2a4a/.test(tokensCss))
     ? ok('theme.css / tokens.css 里已无上一版冷蓝白硬编码颜色') : bad('仍有冷蓝白硬编码颜色');
 
-  /* 3. 按钮层级：主按钮近黑 / 深色按钮近黑 / 绿色按钮活力青柠 */
-  (/--btn-primary:\s*#141414/.test(tokensCss) && /\.btn\.ink\{ background:var\(--ink\)/.test(themeCss6)
+  /* 3. 按钮层级：主按钮主题橙 / 深色按钮近黑 / 浅橙按钮 = 主题浅橙 */
+  (/--btn-primary:\s*#F37021/.test(tokensCss) && /\.btn\.ink\{ background:var\(--ink\)/.test(themeCss6)
     && /\.btn\.green\{ background:var\(--accent-2\)/.test(themeCss6))
-    ? ok('按钮层级：主按钮近黑 #141414 · 深色按钮近黑 · 绿色按钮活力青柠') : bad('按钮配色层级不对');
+    ? ok('按钮层级：主按钮主题橙 #F37021 · 深色按钮近黑 #1D2129 · 辅助按钮浅橙 #FFE7D8') : bad('按钮配色层级不对');
 
-  /* 4. 六维雷达卡：近黑渐变（活力主题下的深色雷达底） */
+  /* 4. 六维雷达卡：白卡 + 浅橙渐变（附件：深色大面积背景改为白卡） */
   (/\.ipg-card\.ipg-radar, \.dims-radar-card\{\s*background:linear-gradient\(160deg, var\(--radar-1\) 0%, var\(--radar-2\) 100%\)/.test(themeCss6)
-    && /--radar-1:\s*#1f1f1f/.test(tokensCss) && /--radar-2:\s*#0c0c0c/.test(tokensCss))
-    ? ok('六维雷达卡为近黑渐变（#1f1f1f → #0c0c0c）') : bad('雷达卡渐变令牌不对');
+    && /--radar-1:\s*#FFFFFF/.test(tokensCss) && /--radar-2:\s*#FFF4EC/.test(tokensCss))
+    ? ok('六维雷达卡为白卡 + 浅橙渐变（#FFFFFF → #FFF4EC）') : bad('雷达卡渐变令牌不对');
 
   /* 5. 顶部数据通栏：图标旁加文字 */
   IPM.app.go('profile', '');
@@ -1101,6 +1103,69 @@ if (state) {
     const js = fs.readFileSync(path.join(APP, 'js/views/collection.js'), 'utf8');
     return !js.includes('function tagBar') && !js.includes("'col-cat'(el");
   })() ? ok('旧的标签行 / col-cat 切换已下线') : bad('旧的标签行代码仍在');
+}
+
+/* -------------------------------------------------- 第十轮（2026-12-17） */
+group('16. 2026-12-17 焕新「学院橙」主题 + 入口登录页（参考 1217 交互原型）');
+if (state) {
+  const tokensCss10 = fs.readFileSync(path.join(APP, 'css/tokens.css'), 'utf8');
+  const themeCss10 = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+  const loginCss = fs.readFileSync(path.join(APP, 'css/login.css'), 'utf8');
+  const indexHtml10 = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+
+  (/--accent:\s*#F37021/.test(tokensCss10) && /--bg:\s*#F5F6F8/.test(tokensCss10)
+    && /--accent-soft:\s*#FFF4EC/.test(tokensCss10) && /--r:\s*16px/.test(tokensCss10))
+    ? ok('主题令牌：学院橙 #F37021 · 画布 #F5F6F8 · 浅橙 #FFF4EC · 16px 圆角')
+    : bad('2026-12-17 主题令牌缺失');
+
+  (!/57a832|a8dc6f|f2f7df/.test(tokensCss10) && !/57a832|a8dc6f|f2f7df/.test(themeCss10))
+    ? ok('上一版奶油绿 / 青柠硬编码已清干净') : bad('仍有上一版绿色硬编码');
+
+  (IPM.views.login && typeof IPM.login.enter === 'function' && typeof IPM.login.shouldGate === 'function')
+    ? ok('登录页视图已注册（views.login）') : bad('登录页视图未注册');
+
+  /* 登录门：gate=login 时 render 显示登录页 */
+  IPM.app.gate = 'login';
+  IPM.app.render();
+  const loginHtml = document.getElementById('stage').innerHTML;
+  const loginNeeds = ['login-view', '欢迎回来', 'lgAccount', 'lgPassword', 'data-act="login-submit"',
+    '验证码登录', '注册账号', '登录后继续你的 IP 创作与档案管理', '<svg class="lg-art"'];
+  const loginMiss = loginNeeds.filter((x) => !loginHtml.includes(x));
+  (!loginMiss.length) ? ok('登录门生效：打开 App → 显示登录页（欢迎回来 · 账号/密码 · 登录按钮 · 吉祥物）') : bad('登录页缺少：' + loginMiss.join(', '));
+
+  (/\.login-view\{/.test(loginCss) && /\.lg-submit\{[\s\S]*background:var\(--accent\)/.test(loginCss)
+    && /\.lg-art\{[^}]*width:168px; height:150px/.test(loginCss)
+    && /body\.login-mode \.dock/.test(loginCss))
+    ? ok('登录页样式：白底独立屏（隐藏 dock/subnav）· 橙色主按钮 · 168×150 吉祥物')
+    : bad('登录页样式缺失');
+
+  (!IPM.nav.allViews().includes('login'))
+    ? ok('登录页不进入导航树（底部 4 tab / 抽屉 / 板块栏保持原样）') : bad('登录页不应出现在导航里');
+
+  IPM.login.enter();
+  const afterLogin = document.getElementById('stage').innerHTML;
+  (IPM.app.gate === null && !afterLogin.includes('login-view') && afterLogin.length > 500)
+    ? ok('点击登录 → 通过登录门 → 进入原 App（不新增/不删除任何板块）') : bad('登录后未进入 App');
+
+  const acts10 = IPM.views.login.actions || {};
+  (['login-submit', 'login-eye', 'login-code', 'login-reg'].every((k) => typeof acts10[k] === 'function'))
+    ? ok('登录页动作齐全：提交 / 显示密码 / 验证码登录 / 注册账号（后两者给出演示提示，不是死按钮）')
+    : bad('登录页动作缺失');
+
+  (IPM.nav.TABS.length === 4 && IPM.nav.TABS.map((t) => t.id).join(',') === 'me,db,ip,col')
+    ? ok('板块结构未改：仍 4 个底部标签页（个人 IP 页 / 证据库 / IP 体检 / IP 社区）') : bad('导航结构被改动');
+
+  (IPM.ui.ICONS.me.includes('<path') && IPM.ui.ICONS.ip.includes('<path')
+    && /\.dock a \.di svg\{[^}]*fill:currentColor/.test(fs.readFileSync(path.join(APP, 'css/shell.css'), 'utf8')))
+    ? ok('底部标签栏改用 Remix Fill 面性填充图标（随 currentColor，选中 = 主题橙）') : bad('dock 图标未换填充图标');
+
+  (IPM.ui.radarSeries[0].color === '#F37021')
+    ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
+    : bad('雷达线颜色未换');
+
+  (indexHtml10.includes('css/login.css?v=20261217a') && indexHtml10.includes('js/views/login.js?v=20261217a')
+    && indexHtml10.includes('content="20261217a"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js · 构建号 20261217a') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* ------------------------------------------------------------------ 汇总 */

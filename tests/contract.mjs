@@ -52,6 +52,8 @@ const html = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
 const IPM = globalThis.IPM;
 /* 测试环境跳过注册门禁；注册流程在 smoke 里单独验证 */
 IPM.store.patch((s) => { s.onboarding = { done: true, step: 3 }; });
+/* 2026-12-17 登录门：契约遍历全部视图，先通过登录页 */
+if (IPM.login && IPM.login.enter) IPM.login.enter();
 const state = IPM.store.init('demo');
 
 const CORE_ACTS = new Set(['drawer', 'close-drawer', 'go', 'close-sheet', '__close-sheet', 'toast', '__confirm-ok', '__confirm-cancel']);

@@ -1,9 +1,6 @@
 <!DOCTYPE svg>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
-  <rect width="192" height="192" rx="34" fill="#0B1C24"/>
-  <circle cx="96" cy="96" r="62" fill="none" stroke="#F1EBDD" stroke-opacity=".28" stroke-width="1.5"/>
-  <circle cx="96" cy="96" r="44" fill="none" stroke="#F1EBDD" stroke-opacity=".16" stroke-width="1"/>
-  <path d="M96 34v124M34 96h124" stroke="#F1EBDD" stroke-opacity=".12" stroke-width="1"/>
-  <text x="96" y="88" text-anchor="middle" font-family="Georgia,serif" font-size="40" fill="#F1EBDD">IP</text>
-  <text x="96" y="118" text-anchor="middle" font-family="Consolas,monospace" font-size="13" letter-spacing="3" fill="#2C82A4">MEDIC</text>
+  <rect width="192" height="192" rx="42" fill="#F37021"/>
+  <circle cx="96" cy="96" r="64" fill="#FFFFFF" fill-opacity=".10"/>
+  <path transform="translate(45 45) scale(4.25)" fill="#FFFFFF" d="M21 1.99669C6 1.99669 4 15.9967 3 21.9967C3.66667 21.9967 4.33275 21.9967 4.99824 21.9967C5.66421 18.6636 7.33146 16.8303 10 16.4967C14 15.9967 17 12.4967 18 9.49669L16.5 8.49669C16.8333 8.16336 17.1667 7.83002 17.5 7.49669C18.5 6.49669 19.5042 4.99669 21 1.99669Z"/>
 </svg>

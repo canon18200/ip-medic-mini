@@ -263,9 +263,9 @@
 .plan-horizon{ font-size:12px; font-weight:700; letter-spacing:.08em; color:var(--accent-ink);
   margin:14px 0 8px; }
 .plan-years{ display:grid; gap:10px; }
-.plan-year{ border:1px solid rgba(163,113,247,.35); border-radius:var(--r-s); padding:10px 12px;
-  background:rgba(163,113,247,.06); }
-.plan-year .plan-week-hd b{ color:#a371f7; }
+.plan-year{ border:1px solid rgba(106,75,216,.35); border-radius:var(--r-s); padding:10px 12px;
+  background:rgba(106,75,216,.06); }
+.plan-year .plan-week-hd b{ color:#6A4BD8; }
 
 
 /* 雷达图例：每个维度一条关键输入（2026-12-02） */

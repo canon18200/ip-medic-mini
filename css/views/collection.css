@@ -117,11 +117,11 @@
 .col-hot:hover{ transform:translateY(-2px); border-color:var(--accent-2); box-shadow:var(--sh-1); }
 .col-hot-cv{
   position:relative; display:grid; place-items:center; height:104px; overflow:hidden;
-  background:linear-gradient(135deg, #a8dc6f, #ddf0b4);
+  background:linear-gradient(135deg, #F37021, #FFB27A);
 }
-.col-hot-cv.cv2{ background:linear-gradient(135deg, #f59e6b, #fdeee2); }
-.col-hot-cv.cv3{ background:linear-gradient(135deg, #f7c9d6, #fdeef3); }
-.col-hot-cv.cv4{ background:linear-gradient(135deg, #7fb2f0, #e3f0fd); }
+.col-hot-cv.cv2{ background:linear-gradient(135deg, #59C9FF, #E7F5FF); }
+.col-hot-cv.cv3{ background:linear-gradient(135deg, #C6BBFA, #F1EEFE); }
+.col-hot-cv.cv4{ background:linear-gradient(135deg, #96EBEF, #E8FAFB); }
 .col-hot-no{
   position:absolute; top:8px; left:8px; font-style:normal; font-size:11px; font-weight:800;
   min-width:20px; height:20px; padding:0 6px; border-radius:999px; display:grid; place-items:center;

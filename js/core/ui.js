@@ -126,11 +126,11 @@
     }).join('');
   }
 
-  /* 六维雷达三条线（全站统一）：蓝=有效性 / 绿=数量 / 红=质量 */
+  /* 六维雷达三条线（全站统一 · 2026-12-17 焕新橙）：橙=有效性 / 蓝=数量 / 红=质量 */
   const RADAR_SERIES = [
-    { key: 'validity', label: '有效性', color: '#4a8cff' },
-    { key: 'quantity', label: '数量', color: '#34c759' },
-    { key: 'quality', label: '质量', color: '#ff5a52' }
+    { key: 'validity', label: '有效性', color: '#F37021' },
+    { key: 'quantity', label: '数量', color: '#1677C4' },
+    { key: 'quality', label: '质量', color: '#C1372F' }
   ];
 
   function radar(items, size, opts) {
@@ -383,12 +383,12 @@
     materials: '材', storage: '储', collab: '协', principles: '理', audit: '审', settings: '设'
   };
 
-  /* 底部标签栏图标（线性 SVG，颜色由 currentColor 继承） */
+  /* 底部标签栏图标（2026-12-17：改 Remix Icon · Fill 面性填充，与附件设计系统同系列；颜色由 currentColor 继承） */
   const ICONS = {
-    ip: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6"/></svg>',
-    db: '<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6.4c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8V5.5"/><path d="M4.5 11.9v6.4c0 1.55 3.36 2.8 7.5 2.8s7.5-1.25 7.5-2.8v-6.4"/></svg>',
-    me: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.7 3.7-5.8 7.2-5.8s6.6 2.1 7.2 5.8"/></svg>',
-    col: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.2" cy="7.6" r="2.6"/><circle cx="16.4" cy="9.2" r="2.1"/><path d="M3.4 19.2c.5-3 2.5-4.7 5.2-4.7s4.7 1.7 5.2 4.7"/><path d="M14.2 19.2c.4-2.3 1.8-3.7 3.8-3.7 1.9 0 3.2 1.2 3.6 3.1"/></svg>',
+    ip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3C19.5376 3 22 5.5 22 9C22 16 14.5 20 12 21.5C10.0224 20.3135 4.91625 17.5626 2.8685 13L7.56619 13L8.5 11.4437L11.5 16.4437L13.5662 13H17V11H12.4338L11.5 12.5563L8.5 7.55635L6.43381 11L2.21024 10.9999C2.07418 10.3626 2 9.69615 2 9C2 5.5 4.5 3 7.5 3C9.35997 3 11 4 12 5C13 4 14.64 3 16.5 3Z"/></svg>',
+    db: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13H21V21.0025C21 21.5534 20.5551 22 20.0066 22H3.9934C3.44476 22 3 21.5537 3 21.0025V13ZM3 2.99754C3 2.44662 3.44495 2 3.9934 2H20.0066C20.5552 2 21 2.44631 21 2.99754V11H3V2.99754ZM9 5V7H15V5H9ZM9 16V18H15V16H9Z"/></svg>',
+    me: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3.9934C2 3.44476 2.45531 3 2.9918 3H21.0082C21.556 3 22 3.44495 22 3.9934V20.0066C22 20.5552 21.5447 21 21.0082 21H2.9918C2.44405 21 2 20.5551 2 20.0066V3.9934ZM6 15V17H18V15H6ZM6 7V13H12V7H6ZM14 7V9H18V7H14ZM14 11V13H18V11H14ZM8 9H10V11H8V9Z"/></svg>',
+    col: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.29117 20.8242L2 22L3.17581 16.7088C2.42544 15.3056 2 13.7025 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C10.2975 22 8.6944 21.5746 7.29117 20.8242Z"/></svg>',
   create: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.1 5.1 5.1 2.1-5.1 2.1L12 17.6l-2.1-5.1L4.8 10.4l5.1-2.1z"/><path d="M18.4 16.2l.9 2.2 2.2.9-2.2.9-.9 2.2-.9-2.2-2.2-.9 2.2-.9z"/></svg>'
   };
 

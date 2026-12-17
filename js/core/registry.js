@@ -73,6 +73,8 @@
   const app = {
     views, order,
     current: { id: 'overview', param: '' },
+    /* 'login' = 本次打开已由登录页挡住，登录成功后由 IPM.login.enter() 清空 */
+    gate: null,
     view() { return views[app.current.id] || null; },
     state() { return IPM.store.state; },
     go,
@@ -238,6 +240,8 @@
     /* 切换页面时清掉主页弹窗遮罩，避免带走 */
     try { document.querySelectorAll('.ipg-modal-mask').forEach((el) => el.remove()); } catch (e) { /* noop */ }
     let r = parseHash();
+    /* 2026-12-17：登录门 —— 本次打开 App 后先显示登录页；IPM.login.enter() 后 app.gate 清空 */
+    if (app.gate === 'login' && r.id !== 'login') r = { id: 'login', param: '', raw: ['login'] };
     const stGate = IPM.store.state;
     /* 截图 / 演示参数：?ob=done 跳过注册门禁；?ob=step2 直接看注册第二步 */
     try {
@@ -254,6 +258,7 @@
     }
     if (typeof document !== 'undefined' && document.body) {
       document.body.classList.toggle('onb-mode', r.id === 'onboarding');
+      document.body.classList.toggle('login-mode', r.id === 'login');
     }
     const prev = app.current;
     app.current = { id: r.id, param: r.param };
@@ -399,6 +404,8 @@
   function start(mode) {
     IPM.store.init(mode);
     bind();
+    /* 每次打开 App 先过登录页（会话内 enter() 后放行；?login=skip 可跳过）*/
+    app.gate = (IPM.login && IPM.login.shouldGate && IPM.login.shouldGate()) ? 'login' : null;
     render();
   }
 
