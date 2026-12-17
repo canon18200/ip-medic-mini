@@ -170,6 +170,9 @@
     });
   }
 
+  /* 2026-12-17：所有成员的个人主页（公开）与林小满「个人 IP 页」同一套新设计
+     Appbar（头像 + 名字 / 分享 / 二维码）→ 浅橙 Hero（你好 + 一句话 + 分类标签 + 三项数据）
+     → 深色六维雷达 → 档案（你是谁 / 做什么 + 查看完整档案 + 去拆解）→ 作品 2 列卡 */
   function publicView(state, id) {
     const a = C().byId(id);
     const PP = IPM.profilePage;
@@ -188,59 +191,73 @@
     const cat = C().catOf(a.cat);
     const items = accountRadarItems(a);
     const avg = Math.round(items.reduce((s, x) => s + x.value, 0) / items.length);
+    const acct = accountProfile(a);
+    const stat = (n, lb) => `<div class="hm-stat"><b>${U.esc(String(n))}</b><span>${U.esc(lb)}</span></div>`;
+    const chips = [
+      cat ? `<span class="hm-chip brand">${U.esc(cat.name)}</span>` : '',
+      `<span class="hm-chip">@${U.esc(a.handle || '')}</span>`,
+      a.city ? `<span class="hm-chip">${U.esc(a.city)}</span>` : ''
+    ].join('');
+    const rchips = [['粉丝', C().fmt(a.fans)], ['点赞', C().fmt(a.likes)], ['作品', a.works.length]]
+      .map(([k, v]) => `<span class="hm-rchip">${U.esc(k)} ${U.esc(String(v))}</span>`).join('');
 
-    return `<div class="view pub-view">
+    return `<div class="view ipg-wrap pub-view">
       <div class="pub-top">
         <a class="btn ghost" href="#/collection">← 返回 IP 社区</a>
         <span class="tiny dim">公开主页 · 只读</span>
       </div>
 
-      <div class="ipg-wrap">
-        <div class="ipg">
-          <div class="ipg-top">
-            <button class="ipg-icon-btn" data-act="pub-copy" title="分享 / 复制主页链接" aria-label="分享主页">${PP.ico('share', 16)}</button>
-            <button class="ipg-icon-btn" data-act="pub-qr" title="二维码" aria-label="显示 IP 主页二维码">${PP.ico('qr', 16)}</button>
+      <div class="ipg ipg-home">
+        <header class="hm-appbar">
+          <div class="hm-who">
+            ${PP.avatar(acct)}
+            <b class="hm-name">${U.esc(a.name || '')}</b>
           </div>
-          ${PP.heroHtml(accountProfile(a), accountMeta(a, cat))}
-          ${PP.statsHtml([
-            ['users', a.fans, '粉丝'],
-            ['heart', a.likes, '点赞'],
-            ['grid', a.works.length, '作品']
-          ])}
+          <div class="hm-bar-r">
+            <button type="button" class="hm-iconbtn" data-act="pub-copy" aria-label="分享主页" title="分享 / 复制主页链接">${PP.ico('share', 18)}</button>
+            <button type="button" class="hm-iconbtn" data-act="pub-qr" aria-label="显示 IP 主页二维码" title="二维码">${PP.ico('qr', 18)}</button>
+          </div>
+        </header>
 
-          <main class="ipg-main">
-            ${PP.radarCard({
-              id: 'pubRadar',
-              items,
-              overall: avg,
-              status: cat ? cat.name : 'IP 账号',
-              tone: 'blue',
-              chips: [['粉丝', C().fmt(a.fans)], ['点赞', C().fmt(a.likes)], ['代表作', a.works.length]]
-            })}
-            ${(() => {
-              /* 档案与林小满个人 IP 页完全一致：同样的「基本信息 / 五问」两组、同样的行名、
-                 同样的完整度条与提示格式；演示账号没有的项显示「—」，不编造内容 */
-              const acct = {
-                name: a.name, role: cat ? cat.name : '', college: '', major: '',
-                q1: a.tagline, q2: '', q3: '', q4: '', q5: ''
-              };
-              const comp = IPM.data.profile.completeness(acct);
-              return PP.archiveCard({
-                id: 'pubArchive',
-                title: '档案',
-                groups: PP.archiveGroups(acct),
-                actions: `<button class="ipg-btn primary" data-act="go" data-view="decompose-review">去拆解这个账号 →</button>
-                  <a class="ipg-btn" href="#/collection">← 返回 IP 社区</a>`
-              });
-            })()}
-            ${PP.worksSection({
-              title: '作品 · 代表作',
-              hint: a.works.length + ' 件',
-              cards: a.works.map((_, i) => accountWorkCard(PP, a, cat, i)),
-              empty: ui.empty('这个账号还没有公开作品', '')
-            })}
-          </main>
-        </div>
+        <section class="hm-hero" aria-label="个人 IP 首页">
+          <div class="hm-hero-copy">
+            <h1 class="hm-hi">你好，${U.esc(a.name || '')}</h1>
+            <p class="hm-slogan">${U.esc(a.tagline || '')}</p>
+          </div>
+          <div class="hm-meta">${chips}</div>
+          <div class="hm-stats">${stat(C().fmt(a.fans), '粉丝')}${stat(C().fmt(a.likes), '点赞')}${stat(a.works.length, '作品')}</div>
+        </section>
+
+        <main class="ipg-main hm-main">
+          <section class="hm-radar" id="pubRadar" aria-label="六维雷达 · 作品融合分">
+            <div class="hm-radar-top">
+              <div class="hm-radar-score">
+                <b class="hm-radar-num">${U.esc(String(avg))}<small>%</small></b>
+                <span class="hm-radar-cap">六维融合分</span>
+              </div>
+              <div class="hm-radar-chips">${rchips}</div>
+            </div>
+            <div class="dim-radar-flex">
+              <div class="hm-radar-svg">${ui.radar(items, 300, { label: '六维雷达：橙线有效性、浅蓝线数量、青绿线质量' })}</div>
+              ${ui.radarRules()}
+            </div>
+          </section>
+
+          <section class="hm-archive" id="pubArchive" aria-label="档案">
+            <div class="hm-arch-row"><div class="hm-arch-k">你是谁</div><div class="hm-arch-v">${U.esc(a.tagline || '—')}</div></div>
+            <div class="hm-arch-row"><div class="hm-arch-k">做什么</div><div class="hm-arch-v">${U.esc(cat ? cat.desc : '—')}</div></div>
+            <button type="button" class="hm-arch-btn" data-act="prof-arch-more">查看完整档案</button>
+            <div class="hm-tools">
+              <button type="button" class="hm-tool" data-act="go" data-view="decompose-review">${PP.ico('pen', 15)}去拆解这个账号</button>
+              <a class="hm-tool" href="#/collection">${PP.ico('share', 15)}返回 IP 社区</a>
+            </div>
+          </section>
+
+          <div class="hm-works-hd"><h2>作品</h2><span class="hm-works-n">${a.works.length} 件</span></div>
+          ${a.works.length ? PP.cardsGrid(a.works.map((_, i) => accountWorkCard(PP, a, cat, i))) : ui.empty('这个账号还没有公开作品', '')}
+
+          <div class="ipg-foot">公开主页 · 只读 · 演示账号</div>
+        </main>
       </div>
     </div>`;
   }
@@ -350,6 +367,7 @@
     render: (state, id) => publicView(state, id || ''),
     actions: {
       'prof-arch-more'(el, ctx) {
+        const PP = IPM.profilePage;
         const a = C().byId(ctx.param);
         if (!a) return { render: false };
         const cat = C().catOf(a.cat);

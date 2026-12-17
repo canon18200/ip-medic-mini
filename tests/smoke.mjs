@@ -698,15 +698,16 @@ if (state) {
 
     IPM.app.go('public', 'u04');
     const pubHtml = document.getElementById('stage').innerHTML;
-    (pubHtml.includes('ipg-hero') && pubHtml.includes('pubRadar') && pubHtml.includes('ipg-archive')
+    (pubHtml.includes('hm-appbar') && pubHtml.includes('hm-hero') && pubHtml.includes('hm-radar')
+      && pubHtml.includes('pubRadar') && pubHtml.includes('hm-archive') && pubHtml.includes('pubArchive')
       && pubHtml.includes('xg-card') && pubHtml.includes('粉丝') && pubHtml.includes('返回 IP 社区'))
-      ? ok('账号主页：与我的 IP 主页同一套排版（顶部左右 → 雷达 → 档案 → 作品卡片）') : bad('公开主页结构缺失');
+      ? ok('账号主页：与林小满个人 IP 页同一套新设计（Appbar → Hero → 深色雷达 → 档案 → 作品卡片）') : bad('公开主页结构缺失');
     (() => {
       IPM.app.go('profile', '');
       const mine = document.getElementById('stage').innerHTML;
-      const shared = ['dim-radar-flex', 'radar-rules', 'xg-grid'];
+      const shared = ['hm-appbar', 'hm-hero', 'hm-radar', 'hm-archive', 'hm-works-hd', 'hm-stats', 'dim-radar-flex', 'radar-rules', 'xg-grid'];
       return shared.every((k) => mine.includes(k) && pubHtml.includes(k));
-    })() ? ok('我的主页与公开主页共用雷达组件 / 图例 / 作品网格（首页 v2 为独立新布局）') : bad('账号主页与我的主页共用组件不一致');
+    })() ? ok('公开主页与我的个人 IP 页共用同一套新版骨架 / 组件（hm-* 全套）') : bad('账号主页与我的主页共用组件不一致');
     (() => {
       IPM.app.go('pubwork', 'u04.0');
       const d = document.getElementById('stage').innerHTML;
@@ -853,21 +854,20 @@ if (state) {
     ? ok('账号主页同样不显示顶部黑色板块标签（与林小满主页一致）') : bad('账号主页仍有顶部标签');
   ((pubHtml.match(/class="xg-feat"/g) || []).length === Math.min(3, acc.works.length))
     ? ok('账号主页：前 3 个作品右上角同样有红色「代表作」标签') : bad('账号主页代表作标签数量不对');
-  (pubHtml.includes('ipg-hero') && pubHtml.includes('ipg-meta') && pubHtml.includes('ipg-radar') && pubHtml.includes('ipg-archive'))
-    ? ok('账号主页与林小满主页共用同一套骨架（顶部左右 → 雷达 → 档案 → 作品）') : bad('账号主页骨架与主页不一致');
-  const pubStatN = (pubHtml.match(/class="ipg-stat"/g) || []).length;
-  (pubStatN === 3) ? ok('账号主页同样有顶部数据通栏（粉丝 / 点赞 / 作品数）') : bad('账号主页数据通栏项数不对：' + pubStatN);
+  (pubHtml.includes('hm-appbar') && pubHtml.includes('hm-meta') && pubHtml.includes('hm-radar') && pubHtml.includes('hm-archive'))
+    ? ok('账号主页与林小满主页共用同一套新首页骨架（Appbar → Hero → 雷达 → 档案 → 作品）') : bad('账号主页骨架与主页不一致');
+  const pubStatN = (pubHtml.match(/class="hm-stat"/g) || []).length;
+  (pubStatN === 3) ? ok('账号主页同样有 Hero 底部三项数据（粉丝 / 点赞 / 作品）') : bad('账号主页三项数据不对：' + pubStatN);
 
-  /* 7. 账号主页档案：与林小满主页一致（主页只显示基本信息，五问在扩展弹层里） */
-  const pubGt = (pubHtml.match(/class="ipg-arch-gt">([^<]*)</g) || []).map((s) => s.replace(/.*">|</g, ''));
-  const pubKeys = (pubHtml.match(/class="ipg-kv"><span>([^<]*)</g) || []).map((s) => s.replace(/.*<span>|</g, ''));
-  (pubGt.join('/') === '五问'
-    && pubKeys.join('/') === '你是谁/做什么/怎么做/能提供什么/如何联系'
+  /* 7. 账号主页档案：与新首页一致（你是谁 / 做什么 + 查看完整档案） */
+  const pubArchK = [...pubHtml.matchAll(/class="hm-arch-k">([^<]*)/g)].map((m) => m[1]);
+  (pubArchK.join('/') === '你是谁/做什么'
     && /data-act="prof-arch-more"/.test(pubHtml) && pubHtml.includes('查看完整档案'))
-    ? ok('账号主页档案：只显示五问 + 「查看完整档案」（与个人 IP 页一致）') : bad('账号主页档案分组未对齐：' + pubGt.join('/') + ' | ' + pubKeys.join('/'));
+    ? ok('账号主页档案：你是谁 / 做什么 + 「查看完整档案」（与新首页一致）') : bad('账号主页档案分组未对齐：' + pubArchK.join('/'));
   (typeof IPM.profilePage.openArchiveModal === 'function')
     ? ok('账号主页档案：完整档案改为居中弹窗 openArchiveModal') : bad('账号主页档案缺居中弹窗');
-  (pubHtml.includes('<b>—</b>')) ? ok('账号主页档案：演示账号没有的项显示「—」，不编造内容') : bad('账号主页档案未用「—」占位');
+  (pubHtml.includes('去拆解这个账号') && pubHtml.includes('data-view="decompose-review"'))
+    ? ok('账号主页保留「去拆解这个账号 →」入口') : bad('账号主页缺拆解入口');
 
   /* 8. 「设为代表作」按钮改为绿色底 */
   IPM.app.go('evidence-input', '');
@@ -923,10 +923,9 @@ if (state) {
   /* 8. 其他页面的个人 IP 页（账号主页）样式一致 */
   IPM.app.go('public', 'u25');
   const pubHtml6 = document.getElementById('stage').innerHTML;
-  const pubLabels = (pubHtml6.match(/<span class="ipg-stat"[^>]*>.*?<\/span>/g) || [])
-    .map((s) => (s.match(/class="ipg-stat-lb">([^<]*)</) || [])[1]);
-  (pubLabels.join('/') === '粉丝/点赞/作品' && pubHtml6.includes('ipg-stats'))
-    ? ok('账号主页的数据通栏同样带文字标签、无背景（与林小满主页一致）') : bad('账号主页数据通栏样式不一致：' + pubLabels.join('/'));
+  const pubLabels = [...pubHtml6.matchAll(/class="hm-stat"><b>([^<]*)<\/b><span>([^<]*)<\/span>/g)].map((m) => m[2]);
+  (pubLabels.join('/') === '粉丝/点赞/作品')
+    ? ok('账号主页的 Hero 三项数据同样是 数值 + 标签（与林小满主页一致）') : bad('账号主页数据通栏样式不一致：' + pubLabels.join('/'));
 
   /* 9. 进度条 / 完整度条改主色蓝填充 */
   (/\.bar > i\{ background:var\(--accent\)/.test(themeCss6) && /\.ipg-arch-bar i\{ background:var\(--accent\)/.test(themeCss6))
@@ -1164,9 +1163,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261217j') && indexHtml10.includes('js/views/login.js?v=20261217j')
-    && indexHtml10.includes('js/views/register.js?v=20261217j') && indexHtml10.includes('content="20261217j"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217j') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261217k') && indexHtml10.includes('js/views/login.js?v=20261217k')
+    && indexHtml10.includes('js/views/register.js?v=20261217k') && indexHtml10.includes('content="20261217k"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217k') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
@@ -1484,6 +1483,69 @@ if (state) {
   (/body\.pedit-mode \.subnav, body\.pedit-mode \.subnav2\{ display:none !important; \}/.test(themePe)
     && /body\.pedit-mode \.more-fab\{ display:none !important; \}/.test(themePe))
     ? ok('pedit-mode 隐藏 subnav 与 ⋯ 浮动钮（页面从基本信息开始）') : bad('pedit-mode 样式缺失');
+}
+
+/* -------------------------------------------------- 第十七轮（2026-12-17）· 公开主页 v2 */
+group('24. 2026-12-17 公开主页 v2：所有成员个人主页与林小满「个人 IP 页」同一套设计');
+if (state) {
+  IPM.app.go('profile', '');
+  const mineV2 = document.getElementById('stage').innerHTML;
+  IPM.app.go('public', 'u04');
+  const pubV2 = document.getElementById('stage').innerHTML;
+  const themePub = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+
+  (pubV2.includes('view ipg-wrap pub-view') && pubV2.includes('ipg ipg-home')
+    && !pubV2.includes('ipg-hero') && !pubV2.includes('ipg-archive')
+    && pubV2.includes('hm-appbar') && pubV2.includes('hm-hero')
+    && pubV2.includes('hm-radar') && pubV2.includes('hm-archive') && pubV2.includes('hm-works-hd'))
+    ? ok('公开主页改用首页 v2 同一套 hm-* 设计（不再用旧的 ipg-hero / ipg-archive）') : bad('公开主页未切到新设计');
+
+  const seq24 = ['hm-appbar', 'hm-hero', 'hm-radar', 'hm-archive', 'hm-works-hd'];
+  const order24 = (h) => seq24.every((k, i) => i === 0 || h.indexOf(seq24[i - 1]) < h.indexOf(k));
+  (order24(pubV2) && order24(mineV2))
+    ? ok('公开主页与林小满主页的板块顺序一致：Appbar → Hero → 雷达 → 档案 → 作品') : bad('公开主页板块顺序不一致');
+
+  (pubV2.includes('hm-hi">你好，小满的纹样铺') && pubV2.includes('hm-slogan')
+    && pubV2.includes('hm-chip brand">兴趣') && pubV2.includes('@wenyan_xiaoman')
+    && pubV2.includes('hm-stats') && (pubV2.match(/class="hm-stat"/g) || []).length === 3
+    && !pubV2.includes('hm-art') && !pubV2.includes('hm-cta'))
+    ? ok('公开主页 Hero：你好，{昵称} + 一句话 + 分类 / @handle / 城市 chips + 三项数据（同款、无人物图无开始创作）') : bad('公开主页 Hero 不一致');
+
+  (pubV2.includes('hm-appbar') && pubV2.includes('ipg-avatar') && pubV2.includes('data-act="pub-copy"')
+    && pubV2.includes('data-act="pub-qr"') && pubV2.includes('hm-iconbtn'))
+    ? ok('公开主页 Appbar：首字头像 + 名字 + 分享 / 二维码 图标按钮（同款 hm-iconbtn）') : bad('公开主页 Appbar 不一致');
+
+  (pubV2.includes('pubRadar') && pubV2.includes('hm-radar-num') && pubV2.includes('六维融合分')
+    && pubV2.includes('hm-radar-chips') && pubV2.includes('hm-radar-svg')
+    && pubV2.includes('radar-rules') && pubV2.includes('s-line s-validity'))
+    ? ok('公开主页：深色六维雷达卡（融合分 + chips + 雷达 + 三条线图例），与林小满主页同款') : bad('公开主页雷达未同款');
+
+  const pubArch24 = [...pubV2.matchAll(/class="hm-arch-k">([^<]*)/g)].map((m) => m[1]);
+  (pubArch24.join('/') === '你是谁/做什么' && pubV2.includes('查看完整档案')
+    && pubV2.includes('去拆解这个账号') && pubV2.includes('返回 IP 社区'))
+    ? ok('公开主页档案卡：你是谁 / 做什么 + 查看完整档案 + 去拆解这个账号 + 返回 IP 社区') : bad('公开主页档案卡不一致');
+
+  (pubV2.includes('hm-works-hd') && pubV2.includes('<h2>作品</h2>')
+    && (pubV2.match(/class="xg-card"/g) || []).length === 3
+    && (pubV2.match(/class="xg-feat"/g) || []).length === 3)
+    ? ok('公开主页作品区：同款「作品 N 件」标题 + xg-card 网格（前 3 件代表作角标）') : bad('公开主页作品区不一致');
+
+  let allSame24 = true;
+  for (const acc of IPM.data.collection.ACCOUNTS) {
+    IPM.app.go('public', acc.id);
+    const hh = document.getElementById('stage').innerHTML;
+    if (!hh.includes('hm-appbar') || !hh.includes('hm-hero') || !hh.includes('hm-radar')
+      || !hh.includes('hm-archive') || !hh.includes('hm-works-hd')) { allSame24 = false; break; }
+  }
+  allSame24 ? ok(`全部 ${IPM.data.collection.ACCOUNTS.length} 个成员账号的公开主页都是同一套 hm-* 设计`) : bad('有成员账号公开主页不是新设计');
+
+  const collSrc24 = fs.readFileSync(path.join(APP, 'js/views/collection.js'), 'utf8');
+  (collSrc24.includes("const PP = IPM.profilePage;\n        const a = C().byId(ctx.param);"))
+    ? ok('修复公开主页「查看完整档案」弹窗的 PP 未定义（现在能正常打开）') : bad('公开主页档案弹窗 PP 仍未定义');
+
+  (/\.view\.ipg-wrap\.pub-view \.pub-top\{ margin-bottom:0; \}/.test(themePub)
+    && /\.ipg-home a\.hm-tool\{ text-decoration:none; \}/.test(themePub))
+    ? ok('公开主页样式：pub-top 间距与 a.hm-tool 去下划线（与首页一致）') : bad('公开主页样式补充缺失');
 }
 
 /* ------------------------------------------------------------------ 汇总 */

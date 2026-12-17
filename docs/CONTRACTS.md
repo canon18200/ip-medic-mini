@@ -395,3 +395,14 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 保留 | 「查看全部」→ #/collection/all · 9 张全部分类卡片 · 同方向的人账号列表 |
 | 删除 | catTabs / currentCat / col-cat action / .cmp-top 等 CSS |
 | 构建号 | 20261217j |
+
+
+### 9.17 公开主页 v2 契约（2026-12-17）
+
+| 契约 | 说明 |
+|---|---|
+| 结构 | publicView：`.view.ipg-wrap.pub-view` → `.pub-top` → `.ipg.ipg-home` → hm-appbar → hm-hero → hm-radar#pubRadar → hm-archive#pubArchive → hm-works-hd → xg-grid；无旧 ipg-hero/ipg-archive |
+| 数据 | Hero = 你好,{昵称} + a.tagline + 分类(brand)/@handle/城市 chips + 粉丝·点赞·作品（fmt）；雷达 avg = mean(dims) |
+| 动作 | pub-copy / pub-qr（appbar hm-iconbtn）· prof-arch-more（修 PP 未定义）· go decompose-review · 返回 IP 社区链接 |
+| 测试 | smoke 第 24 组：遍历 26 个账号全部同款 |
+| 构建号 | 20261217k |
