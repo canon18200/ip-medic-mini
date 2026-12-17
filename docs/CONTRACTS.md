@@ -373,3 +373,14 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 个人 IP 间距 | `.view.ipg-wrap{padding:var(--sp-3) var(--sp-3) calc(var(--sp-6)+env(safe-area-inset-bottom,0px))}` |
 | Hero | 无 `.hm-art`（人物图）/ `.hm-cta`（开始创作）；`.hm-hero-copy` 不限宽；hm-chip padding 0 8px |
 | 构建号 | 20261217h |
+
+
+### 9.15 编辑档案页契约（2026-12-17）
+
+| 契约 | 说明 |
+|---|---|
+| 去顶部 | profile-edit 无 ui.head / 完整度卡；body.pedit-mode 隐藏 .subnav/.more-fab；页面从「基本信息」开始 |
+| 头像块 | 基本信息卡顶部 `.pe-ava`：`.pe-ava-prev` 预览 + `[data-act=prof-avatar-pick]`「上传头像/更换头像」+ `#peAvatarFile[accept=image/*]` + 已上传时 `[data-act=prof-avatar-clear]` |
+| 数据 | `state.profile.avatar` = dataURL；`avatar(p,photo)` 优先用它（首页 appbar）；无则首页默认 avatar-linxiaoman.svg |
+| 新动作 | prof-avatar-pick（触发文件选择）· prof-avatar-clear（清空恢复默认） |
+| 构建号 | 20261217i |

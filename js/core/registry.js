@@ -266,6 +266,8 @@
       document.body.classList.toggle('dim-mode', r.id === 'dims');
       /* 2026-12-17：IP 社区页（collection）按最新参考图（隐藏 ⋯ 浮动钮） */
       document.body.classList.toggle('col-mode', r.id === 'collection');
+      /* 2026-12-17：编辑档案页（profile-edit）顶部不再有标题文字 / 完整度卡，直接从基本信息开始 */
+      document.body.classList.toggle('pedit-mode', r.id === 'profile-edit');
     }
     const prev = app.current;
     app.current = { id: r.id, param: r.param };

@@ -57,6 +57,52 @@
     return { pct: total ? Math.round((done / total) * 100) : 0, done, total, missing };
   }
 
+  /* 2026-12-17：基本信息 · 上传头像（存 profile.avatar 的 dataURL；个人 IP 页头像优先显示它） */
+  function avatarUploadBlock(p) {
+    const has = !!(p && p.avatar);
+    return `<div class="pe-ava">
+      <span class="pe-ava-prev">${has ? `<img src="${U.attr(p.avatar)}" alt="头像预览">` : `<span>${U.esc(((p && p.name) || '我').slice(0, 1))}</span>`}</span>
+      <span class="pe-ava-tx"><b>头像</b><i>${has ? '已上传，个人 IP 页会显示这张头像' : '上传后显示在个人 IP 页'}</i></span>
+      <button type="button" class="btn ghost pe-ava-btn" data-act="prof-avatar-pick">${has ? '更换头像' : '上传头像'}</button>
+      <input type="file" id="peAvatarFile" accept="image/*" hidden>
+      ${has ? '<button type="button" class="pe-ava-clr" data-act="prof-avatar-clear">移除</button>' : ''}
+    </div>`;
+  }
+
+  /* 读成 dataURL；尽量用 canvas 缩到 320px 以内（省 localStorage），失败就用原 dataURL */
+  function readAvatar(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return reject(new Error('没有选择文件'));
+      if (!/^image\//i.test(file.type || '')) return reject(new Error('请选择图片文件（JPG / PNG / WebP）'));
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(new Error('读取图片失败'));
+      fr.readAsDataURL(file);
+    }).then((dataUrl) => new Promise((resolve) => {
+      try {
+        if (typeof Image === 'undefined' || typeof document === 'undefined' || !document.createElement) return resolve(dataUrl);
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const max = 320;
+            const k = Math.min(1, max / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(1, Math.round((img.width || 1) * k));
+            const h = Math.max(1, Math.round((img.height || 1) * k));
+            const cv = document.createElement('canvas');
+            cv.width = w; cv.height = h;
+            const cx = cv.getContext && cv.getContext('2d');
+            if (!cx) return resolve(dataUrl);
+            cx.drawImage(img, 0, 0, w, h);
+            const out = cv.toDataURL('image/jpeg', 0.86);
+            resolve(out && out.length < dataUrl.length ? out : dataUrl);
+          } catch (e) { resolve(dataUrl); }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      } catch (e) { resolve(dataUrl); }
+    }));
+  }
+
   function workUploadBlock(state) {
     const n = (state.assets || []).filter((a) => a && a.kind === 'work').length;
     return `<div class="pe-work-up mt3">
@@ -69,34 +115,16 @@
   function render(state) {
     const p = state.profile || P().seed();
     const secs = P().SECTIONS.filter((sec) => VISIBLE.includes(sec.id));
-    const comp = completenessVisible(p, secs);
-    const stakes = P().STAIRS;
 
     const sections = secs.map((sec) => {
       let body = sec.fields.map((f) => fieldRow(f, p)).join('');
+      if (sec.id === 'base') body = avatarUploadBlock(p) + body;
       if (sec.id === 'work') body += workUploadBlock(state);
       return ui.card({ title: sec.title, hint: sec.src, body });
     }).join('');
 
+    /* 2026-12-17：按要求删除顶部说明文字 / 完整度卡，页面直接从「基本信息」开始 */
     return `<div class="view">
-      ${ui.head({
-      eyebrow: '档案 · PROFILE',
-      title: '填写我的个人 IP 档案',
-      sub: '按《个人 IP 最小档案模板》（附件一）与《定位工作坊引导卡》采集：一人一页，约 15 分钟，不必美化。',
-      right: `<a class="btn ghost" href="#/profile">← 回到主页</a>`
-    })}
-
-      <div class="card">
-        <div class="card-bd">
-          <div class="between">
-            <div><b>完整度 ${comp.pct}%</b> <span class="tiny dim">必填未完成 ${comp.missing.length} 项</span></div>
-            <span class="tiny dim">当前台阶：${U.esc(p.stair || '1.0')} —— ${U.esc(stakes[p.stair || '1.0'] || '')}</span>
-          </div>
-          <div class="bar mt2"><i style="width:${comp.pct}%"></i></div>
-          ${comp.missing.length ? `<div class="pe-missing">待补：${comp.missing.slice(0, 8).map((m) => `<span class="tag">${U.esc(m.label)}</span>`).join(' ')}</div>` : `<div class="pe-missing ok">必填项已齐，可以去主页看效果了。</div>`}
-        </div>
-      </div>
-
       ${sections}
 
       ${ui.hint('红线', '档案内容归你本人所有，可随时修改或撤回；学校只在授权范围内使用。AI 只做表达重构，不代写经历。', 'warn')}
@@ -113,8 +141,7 @@
     render: (state) => render(state),
     mount(el, state) {
       const input = document.getElementById('peWorkFile');
-      if (!input) return;
-      input.addEventListener('change', async () => {
+      if (input) input.addEventListener('change', async () => {
         const file = (input.files || [])[0];
         if (!file) return;
         try {
@@ -135,6 +162,23 @@
         } catch (e) { IPM.ui.toast('上传失败：' + (e && e.message || e), 'err'); }
         input.value = '';
       });
+
+      /* 2026-12-17：基本信息 · 上传头像 → profile.avatar（dataURL），个人 IP 页立即生效 */
+      const av = document.getElementById('peAvatarFile');
+      if (av) av.addEventListener('change', async () => {
+        const file = (av.files || [])[0];
+        if (!file) return;
+        try {
+          const url = await readAvatar(file);
+          IPM.store.patch((st) => {
+            st.profile = st.profile || P().seed();
+            st.profile.avatar = url;
+          });
+          IPM.ui.toast('头像已上传，会显示在个人 IP 页', 'ok');
+          IPM.app.render();
+        } catch (e) { IPM.ui.toast('上传失败：' + (e && e.message || e), 'err'); }
+        av.value = '';
+      });
     },
     inputs: {
       'prof-set'(el, ctx) {
@@ -149,6 +193,16 @@
     },
     changes: { 'prof-set'() { return { render: true }; } },
     actions: {
+      'prof-avatar-pick'(el, ctx) {
+        const input = document.getElementById('peAvatarFile');
+        if (input) input.click();
+      },
+      'prof-avatar-clear'(el, ctx) {
+        const p = ctx.state.profile = ctx.state.profile || P().seed();
+        p.avatar = '';
+        IPM.store.save();
+        ctx.toast('已恢复默认头像', 'ok');
+      },
       'prof-work-pick'(el, ctx) {
         const input = document.getElementById('peWorkFile');
         if (input) input.click();

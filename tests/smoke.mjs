@@ -667,9 +667,10 @@ if (state) {
     /* 档案采集页 */
     IPM.app.go('profile-edit', '');
     const edit = document.getElementById('stage').innerHTML;
-    (edit.includes('填写我的个人 IP 档案') && edit.includes('五问') && edit.includes('一件代表作')
-      && edit.includes('prof-work-pick') && edit.includes('上传代表作图片'))
-      ? ok('档案采集页：基本信息 / 五问 / 一件代表作（含上传图片）') : bad('档案采集页结构缺失');
+    (edit.includes('基本信息') && edit.includes('五问') && edit.includes('一件代表作')
+      && edit.includes('prof-work-pick') && edit.includes('上传代表作图片')
+      && !edit.includes('填写我的个人 IP 档案') && !edit.includes('档案 · PROFILE'))
+      ? ok('档案采集页：从「基本信息」开始（顶部说明已删）/ 五问 / 一件代表作（含上传图片）') : bad('档案采集页结构缺失');
     (!edit.includes('素材三栏') && !edit.includes('授权与核验') && !edit.includes('压成一句话'))
       ? ok('档案采集页已删除：素材三栏 / 授权与核验 / 压成一句话') : bad('档案采集页仍有应删除板块');
     /* IP 社区：9 个分类标签 + 按点赞/粉丝排名 + 点账号进公开主页 */
@@ -1163,9 +1164,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261217h') && indexHtml10.includes('js/views/login.js?v=20261217h')
-    && indexHtml10.includes('js/views/register.js?v=20261217h') && indexHtml10.includes('content="20261217h"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217h') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261217i') && indexHtml10.includes('js/views/login.js?v=20261217i')
+    && indexHtml10.includes('js/views/register.js?v=20261217i') && indexHtml10.includes('content="20261217i"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217i') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
@@ -1450,6 +1451,50 @@ if (state) {
   (!/\.ipg-home \.hm-art\{/.test(themeCss22) && !/\.ipg-home \.hm-cta\{/.test(themeCss22)
     && /\.ipg-home \.hm-hero-copy\{ position:relative; z-index:1; \}/.test(themeCss22))
     ? ok('Hero 样式同步：hm-art / hm-cta 规则移除，文案区不再限宽 62%') : bad('Hero 样式未同步清理');
+}
+
+/* -------------------------------------------------- 第十六轮（2026-12-17）· 编辑档案 v2 */
+group('23. 2026-12-17 编辑档案页：删除顶部文字（从基本信息开始）+ 基本信息上传头像');
+if (state) {
+  IPM.app.go('profile-edit', '');
+  const peHtml = document.getElementById('stage').innerHTML;
+  const themePe = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+  const peJs = fs.readFileSync(path.join(APP, 'js/views/profile-edit.js'), 'utf8');
+
+  (!peHtml.includes('档案 · PROFILE') && !peHtml.includes('填写我的个人 IP 档案')
+    && !peHtml.includes('按《个人 IP 最小档案模板》') && !peHtml.includes('完整度')
+    && peHtml.indexOf('基本信息') < peHtml.indexOf('五问'))
+    ? ok('编辑档案页：顶部标题 / 说明 / 完整度卡已删，页面从「基本信息」开始') : bad('编辑档案页顶部文字仍在');
+
+  (peHtml.includes('data-act="prof-avatar-pick"') && peHtml.includes('上传头像')
+    && peHtml.includes('id="peAvatarFile"') && peHtml.includes('accept="image/*"'))
+    ? ok('基本信息里新增「上传头像」按钮 + 文件选择（accept=image/*）') : bad('上传头像按钮缺失');
+
+  (typeof IPM.views['profile-edit'].actions['prof-avatar-pick'] === 'function'
+    && typeof IPM.views['profile-edit'].actions['prof-avatar-clear'] === 'function'
+    && peJs.includes('readAvatar') && peJs.includes('st.profile.avatar = url'))
+    ? ok('头像上传动作 + 文件读为 dataURL 写入 state.profile.avatar（readAvatar）') : bad('头像上传逻辑缺失');
+
+  const hadAva = Object.prototype.hasOwnProperty.call(state.profile, 'avatar');
+  const keepAva = state.profile.avatar;
+  state.profile.avatar = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+  IPM.app.go('profile', '');
+  const withAva = document.getElementById('stage').innerHTML;
+  const avaOk = withAva.includes('src="' + state.profile.avatar + '"')
+    && withAva.includes('hm-who') && !withAva.includes('src="assets/avatar-linxiaoman.svg"');
+  avaOk ? ok('上传后个人 IP 页头像改用 profile.avatar（上传的 dataURL），不再用默认二次元头像') : bad('个人 IP 页未显示上传头像');
+
+  IPM.app.go('profile-edit', '');
+  const peHtml2 = document.getElementById('stage').innerHTML;
+  (peHtml2.includes('更换头像') && peHtml2.includes('prof-avatar-clear') && peHtml2.includes('pe-ava-prev'))
+    ? ok('已上传时：编辑页显示头像预览 + 「更换头像」/「移除」') : bad('已上传状态 UI 缺失');
+
+  if (hadAva) state.profile.avatar = keepAva; else delete state.profile.avatar;
+  IPM.store.save();
+
+  (/body\.pedit-mode \.subnav, body\.pedit-mode \.subnav2\{ display:none !important; \}/.test(themePe)
+    && /body\.pedit-mode \.more-fab\{ display:none !important; \}/.test(themePe))
+    ? ok('pedit-mode 隐藏 subnav 与 ⋯ 浮动钮（页面从基本信息开始）') : bad('pedit-mode 样式缺失');
 }
 
 /* ------------------------------------------------------------------ 汇总 */

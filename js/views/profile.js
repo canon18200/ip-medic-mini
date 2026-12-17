@@ -42,12 +42,14 @@
   const ico24 = (n, size) => `<svg class="hm-svg" width="${size || 22}" height="${size || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON24[n] || ''}</svg>`;
 
   /* ------------------------------------------------------------ 小部件 */
-  /* 头像：个人 IP 页用二次元头像图；社区里的其他账号仍是首字母圆形 */
+  /* 头像：个人 IP 页用二次元头像图；上传过自己的头像（profile.avatar 的 dataURL）时优先显示它；
+     社区里的其他账号仍是首字母圆形 */
   const AVATAR_IMG = 'assets/avatar-linxiaoman.svg';
   function avatar(p, photo) {
-    const inner = photo
-      ? `<span>${U.esc(((p && p.name) || 'IP').slice(0, 1))}</span><img src="${AVATAR_IMG}" alt="${U.attr((p && p.name) || 'IP')} 的头像" />`
-      : `<span>${U.esc(((p && p.name) || 'IP').slice(0, 1))}</span>`;
+    const up = p && p.avatar ? String(p.avatar) : '';
+    const src = up || (photo ? AVATAR_IMG : '');
+    const inner = `<span>${U.esc(((p && p.name) || 'IP').slice(0, 1))}</span>`
+      + (src ? `<img src="${U.attr(src)}" alt="${U.attr((p && p.name) || 'IP')} 的头像" />` : '');
     return `<div class="ipg-avatar ${toneClass('blue')}">${inner}
       <svg class="ipg-avatar-ring" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57"/></svg>
     </div>`;
