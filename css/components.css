@@ -267,12 +267,12 @@ input[type=range].range::-moz-range-thumb{width:16px;height:16px;border-radius:5
 .chart .area{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.6}
 /* 雷达三条线：蓝=有效性 / 绿=数量 / 红=质量（全站统一） */
 .chart .s-line{fill-opacity:.10;stroke-width:1.8;stroke-linejoin:round}
-.chart .s-line.s-validity{stroke:#2f81f7;fill:#2f81f7}
-.chart .s-line.s-quantity{stroke:#3fb950;fill:#3fb950}
-.chart .s-line.s-quality{stroke:#f85149;fill:#f85149}
-.chart .pt.s-validity{fill:#2f81f7}
-.chart .pt.s-quantity{fill:#3fb950}
-.chart .pt.s-quality{fill:#f85149}
+.chart .s-line.s-validity{stroke:#F37021;fill:#F37021}
+.chart .s-line.s-quantity{stroke:#1677C4;fill:#1677C4}
+.chart .s-line.s-quality{stroke:#C1372F;fill:#C1372F}
+.chart .pt.s-validity{fill:#F37021}
+.chart .pt.s-quantity{fill:#1677C4}
+.chart .pt.s-quality{fill:#C1372F}
 .chart .pt{stroke:var(--card);stroke-width:1.4}
 .chart text{font-family:var(--sans);fill:var(--muted);font-size:8.5px}
 .chart text.lbl{font-size:9.5px;fill:var(--text-2)}

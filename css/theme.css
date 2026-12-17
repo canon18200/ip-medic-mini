@@ -613,3 +613,105 @@ input[type=range].range::-moz-range-thumb{ background:#fff; border-color:var(--a
 .ipg-modal--archive .ipg-arch-prog{ margin-bottom:12px; }
 .ipg-modal--archive .ipg-modal-ft .ipg-btn:not(.primary){ border-color:var(--line-3); background:var(--card-2); }
 .ipg-modal--archive .ipg-modal-ft .ipg-btn:not(.primary):hover{ background:var(--tint); border-color:var(--accent-2); }
+
+/* ============================================================================
+   2026-12-17 · 首页 v2（个人 IP 页 · 按最新设计参考图）
+   仅作用于 .ipg-home（我的个人 IP 页）；公开主页沿用原 ipg 样式。
+   Appbar（头像+姓名 / 铃铛 / 设置）→ Hero 卡 → 深色六维雷达卡 → 档案 → 作品
+   ========================================================================== */
+.ipg.ipg-home{ padding:0; border:0; border-radius:0; box-shadow:none; background:transparent; }
+
+/* 顶部 Appbar */
+.ipg-home .hm-appbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 14px 10px; position:sticky; top:0; z-index:30; background:var(--bg); margin:-12px -12px 0; }
+.ipg-home .hm-who{ display:flex; align-items:center; gap:10px; min-width:0; }
+.ipg-home .hm-who .ipg-avatar{ width:40px; height:40px; margin:0; flex:none; box-shadow:none; }
+.ipg-home .hm-who .ipg-avatar span{ font-size:18px; }
+.ipg-home .hm-who .ipg-avatar-ring{ display:none; }
+.ipg-home .hm-name{ font-size:19px; font-weight:800; letter-spacing:.01em; color:var(--text); }
+.ipg-home .hm-bar-r{ display:flex; align-items:center; gap:2px; flex:none; }
+.ipg-home .hm-iconbtn{ position:relative; width:40px; height:40px; display:grid; place-items:center; border:0; background:none; color:var(--text); border-radius:50%; cursor:pointer; }
+.ipg-home .hm-iconbtn:active{ background:var(--card-2); }
+.ipg-home .hm-svg{ display:block; }
+.ipg-home .hm-reddot{ position:absolute; top:8px; right:9px; width:8px; height:8px; border-radius:50%; background:var(--red); border:1.5px solid #fff; }
+
+/* Hero 卡 */
+.ipg-home .hm-hero{ position:relative; border-radius:22px; padding:18px 18px 14px; margin-bottom:12px; overflow:hidden;
+  background:linear-gradient(125deg,#FFE7D8 0%,#FFF3E9 62%,#FFF8F2 100%);
+  box-shadow:var(--sh-1); color:#2A1B12; }
+.ipg-home .hm-hero-copy{ position:relative; z-index:1; max-width:62%; }
+.ipg-home .hm-hi{ margin:0; font-size:26px; font-weight:800; letter-spacing:.2px; line-height:1.3; color:#2A1B12; }
+.ipg-home .hm-slogan{ margin:8px 0 0; font-size:13.5px; line-height:1.55; color:#7A5540; }
+.ipg-home .hm-art{ position:absolute; right:-6px; top:4px; width:168px; height:150px; object-fit:cover; pointer-events:none; }
+.ipg-home .hm-cta{ position:relative; z-index:1; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  width:64%; height:46px; margin-top:14px; border:0; border-radius:999px; background:var(--accent); color:#fff;
+  font-size:15px; font-weight:700; box-shadow:0 8px 16px rgba(243,112,33,.26); cursor:pointer; }
+.ipg-home .hm-cta .hm-svg{ fill:currentColor; stroke:none; }
+.ipg-home .hm-meta{ position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
+.ipg-home .hm-chip{ display:inline-flex; align-items:center; height:26px; padding:0 11px; border-radius:999px; font-size:12px; font-weight:600; background:rgba(255,255,255,.72); color:#7A5540; white-space:nowrap; }
+.ipg-home .hm-chip.brand{ background:var(--accent); color:#fff; }
+.ipg-home .hm-stats{ position:relative; display:grid; grid-template-columns:repeat(3,1fr); text-align:center; margin-top:14px; padding-top:12px; border-top:1px solid rgba(243,112,33,.18); }
+.ipg-home .hm-stat b{ display:block; font-size:21px; font-weight:800; line-height:1.2; color:#1D2129; }
+.ipg-home .hm-stat span{ display:block; font-size:12px; color:#7A5540; margin-top:2px; }
+
+/* 深色六维雷达卡 */
+.ipg-home .hm-radar{ position:relative; background:linear-gradient(160deg,#1A1A1A 0%,#0B0B0B 100%); border-radius:22px; padding:18px 18px 14px; margin-bottom:12px; color:#fff; box-shadow:0 10px 22px rgba(0,0,0,.18); }
+.ipg-home .hm-radar-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.ipg-home .hm-radar-score{ display:flex; flex-direction:column; gap:4px; }
+.ipg-home .hm-radar-num{ font-size:42px; font-weight:800; line-height:1; color:#fff; letter-spacing:-.01em; }
+.ipg-home .hm-radar-num small{ font-size:18px; font-weight:700; margin-left:1px; }
+.ipg-home .hm-radar-cap{ font-size:12.5px; color:rgba(255,255,255,.66); }
+.ipg-home .hm-radar-chips{ display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; padding-top:4px; }
+.ipg-home .hm-rchip{ display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:999px; background:rgba(255,255,255,.12); color:rgba(255,255,255,.9); font-size:11.5px; font-weight:600; white-space:nowrap; }
+.ipg-home .hm-rchip.red{ background:var(--red); color:#fff; }
+.ipg-home .hm-radar .dim-radar-flex{ gap:10px; }
+.ipg-home .hm-radar-svg{ display:flex; justify-content:center; }
+.ipg-home .hm-radar-svg svg{ width:100%; max-width:330px; height:auto; }
+.ipg-home .hm-radar .chart .ring{ stroke:rgba(255,255,255,.16); }
+.ipg-home .hm-radar .chart .axis{ stroke:rgba(255,255,255,.10); }
+.ipg-home .hm-radar .chart text{ fill:rgba(255,255,255,.55); }
+.ipg-home .hm-radar .chart text.lbl{ fill:rgba(255,255,255,.86); }
+.ipg-home .hm-radar .chart text.val{ fill:rgba(255,255,255,.55); }
+.ipg-home .hm-radar .chart .pt{ stroke:#0B0B0B; }
+.ipg-home .hm-radar .radar-link:hover .lbl{ fill:#FFB27A; }
+.ipg-home .hm-radar .chart .s-line.s-validity{ stroke:#F37021; fill:#F37021; }
+.ipg-home .hm-radar .chart .s-line.s-quantity{ stroke:#59C9FF; fill:#59C9FF; }
+.ipg-home .hm-radar .chart .s-line.s-quality{ stroke:#70F3CE; fill:#70F3CE; }
+.ipg-home .hm-radar .chart .pt.s-validity{ fill:#F37021; }
+.ipg-home .hm-radar .chart .pt.s-quantity{ fill:#59C9FF; }
+.ipg-home .hm-radar .chart .pt.s-quality{ fill:#70F3CE; }
+.ipg-home .hm-radar .v-validity{ fill:#FF9E61; }
+.ipg-home .hm-radar .v-quantity{ fill:#7CD6FF; }
+.ipg-home .hm-radar .v-quality{ fill:#8CF5D8; }
+.ipg-home .hm-radar .radar-rules{ background:rgba(255,255,255,.06); border-color:transparent; color:rgba(255,255,255,.75); }
+.ipg-home .hm-radar .rr-lb{ color:rgba(255,255,255,.82); }
+.ipg-home .hm-radar .rr-line.validity{ background:#F37021; }
+.ipg-home .hm-radar .rr-line.quantity{ background:#59C9FF; }
+.ipg-home .hm-radar .rr-line.quality{ background:#70F3CE; }
+
+/* 档案卡：你是谁 / 做什么 / 查看完整档案 */
+.ipg-home .hm-archive{ background:var(--card); border-radius:22px; padding:16px 16px 12px; box-shadow:var(--sh-1); margin-bottom:12px; }
+.ipg-home .hm-arch-row + .hm-arch-row{ margin-top:12px; }
+.ipg-home .hm-arch-k{ font-size:12px; color:var(--muted); line-height:1.4; }
+.ipg-home .hm-arch-v{ font-size:14.5px; color:var(--text); line-height:1.55; margin-top:2px; }
+.ipg-home .hm-arch-btn{ display:block; width:100%; height:46px; margin-top:14px; border:0; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:15px; font-weight:700; cursor:pointer; }
+.ipg-home .hm-arch-btn:active{ background:var(--accent-2); }
+.ipg-home .hm-tools{ display:flex; justify-content:space-around; gap:6px; margin-top:10px; padding-top:8px; border-top:1px solid var(--line); }
+.ipg-home .hm-tool{ display:inline-flex; align-items:center; gap:4px; border:0; background:none; padding:6px 4px; color:var(--text-2); font-size:12px; cursor:pointer; }
+
+/* 作品标题行 + 卡片微调（参考图：4:3 封面、标题、元信息行） */
+.ipg-home .hm-works-hd{ display:flex; align-items:baseline; justify-content:space-between; padding:6px 2px 2px; }
+.ipg-home .hm-works-hd h2{ margin:0; font-size:20px; font-weight:800; color:var(--text); }
+.ipg-home .hm-works-n{ font-size:12px; color:var(--muted); }
+.ipg-home .xg-grid{ margin:4px 0 6px; gap:12px; }
+.ipg-home .xg-card{ border-radius:16px; border-color:transparent; box-shadow:var(--sh-1); }
+.ipg-home .xg-cover{ aspect-ratio:4/3; }
+.ipg-home .xg-bd{ padding:10px 12px 12px; gap:2px; }
+.ipg-home .xg-bd b{ font-size:13.5px; font-weight:700; line-height:1.4; }
+.ipg-home .xg-bd i{ display:none; }
+.ipg-home .xg-bd em{ font-size:11.5px; color:var(--muted); }
+.ipg-home .ipg-foot{ margin-top:12px; }
+
+/* 桌面宽屏：首页 v2 保持手机版式（最大 640 居中），避免 Hero / 雷达被拉得过宽 */
+@media (min-width:700px){
+  .view.ipg-wrap{ max-width:660px; margin-left:auto; margin-right:auto; width:100%; }
+}

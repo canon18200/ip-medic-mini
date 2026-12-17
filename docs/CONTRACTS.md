@@ -309,3 +309,15 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 校验 | 学号 / 手机号（11 位）/ 验证码（6 位）/ 密码 ≥ 6 / 两次一致 / 勾选协议 |
 | 落地 | 注册成功 → `IPM.login.enter('profile')` → 个人 IP 页；「已有账号，去登录」→ 登录页 |
 | 构建号 | 20261217c |
+
+
+### 9.10 首页 v2 契约（2026-12-17 · 个人 IP 页）
+
+| 契约 | 说明 |
+|---|---|
+| 结构 | `.ipg-home` → `.hm-appbar`（sticky）→ `.hm-hero` → `.hm-radar#ipgRadar` → `.hm-archive#ipgArchive` → `.hm-works-hd` → `.xg-grid` |
+| 新动作 | `prof-notify`（提醒弹层）；开始创作 `data-act="go" data-view="evidence-input"`；设置 `data-view="settings"` |
+| 保留入口 | prof-arch-more / prof-copy / prof-qr / prof-export / go profile-edit |
+| 颜色 | 深色雷达 #1A1A1A→#0B0B0B，三条线 #F37021 / #59C9FF / #70F3CE |
+| 数据 | Hero 三项 = fans / likes / evidence 数；档案卡 = q1 / q2 |
+| 构建号 | 20261217d |

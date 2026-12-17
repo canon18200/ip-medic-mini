@@ -33,6 +33,14 @@
   const ico = (n, size) => `<svg class="ipg-ico" width="${size || 16}" height="${size || 16}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ''}</svg>`;
   const toneClass = (t) => 't-' + (t || 'blue');
 
+  /* 2026-12-17 首页 v2：24 栅格图标（铃铛 / 设置齿轮 / 加号），与原型首页 Appbar 同款 */
+  const ICON24 = {
+    bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    plus: '<path d="M12 4a1 1 0 0 1 1 1v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6H5a1 1 0 1 1 0-2h6V5a1 1 0 0 1 1-1z"/>'
+  };
+  const ico24 = (n, size) => `<svg class="hm-svg" width="${size || 22}" height="${size || 22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON24[n] || ''}</svg>`;
+
   /* ------------------------------------------------------------ 小部件 */
   /* 头像：个人 IP 页用二次元头像图；社区里的其他账号仍是首字母圆形 */
   const AVATAR_IMG = 'assets/avatar-linxiaoman.svg';
@@ -311,8 +319,9 @@
   function workCard(item, href, state) {
     const rec = item.rec;
     const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
-    const when = String(rec.ts || '').slice(0, 16) || '—';
     const brief = String(rec.note || '').replace(/\s+/g, ' ').trim() || '证据柜里的作品';
+    /* 2026-12-17 首页参考图：作品卡的元信息行 = 分类 · 状态 · 类型（视频 / 图片 / 文字） */
+    const kindLabel = item.media.length ? (item.isVid ? '视频' : '图片') : '文字';
     return card({
       href: href || ('#/work/' + rec.id),
       cover: coverHtml({
@@ -321,7 +330,7 @@
       }),
       title: rec.name || '未命名作品',
       brief,
-      meta: `<span class="xg-when">${U.esc(when)}</span> · ${U.esc(WORK_DIMS[rec.dim] || rec.dim || '—')} · ${U.esc(rec.status || '待核')}`
+      meta: `${U.esc(WORK_DIMS[rec.dim] || rec.dim || '—')} · ${U.esc(rec.status || '待核')} · ${U.esc(kindLabel)}`
     });
   }
 
@@ -354,6 +363,14 @@
     ];
   }
 
+  /* 2026-12-17 首页 v2：hero 不再逐行列 meta，联系方式 / 档案编号移入「完整档案」弹窗 */
+  function archiveGroupsFull(p) {
+    return archiveGroups(p).concat([{
+      title: '联系与编号',
+      rows: [['所在地', p.location], ['邮箱', p.email], ['微信', p.wechat], ['档案编号', p.ipId]]
+    }]);
+  }
+
   /* ------------------------------------------------------------ 代表作（最多 3 个）
      存在 state.featured（证据 ID 数组），不改动证据记录本身，避免触碰 sealed 内容与哈希链。
      state.featured 还没被设置过（不是数组）时，默认把作品区的前 3 件当成代表作；
@@ -381,59 +398,85 @@
   const FEAT_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.4l-3.8 2 .7-4.3-3.1-3 4.3-.6L8 1.6z"/></svg>';
   const featBadge = () => `<span class="xg-feat" title="代表作">${FEAT_ICON}代表作</span>`;
 
+  /* ============================================================================
+     2026-12-17 首页 v2（按最新设计参考图）
+     顶部 Appbar（头像 + 姓名 / 铃铛 / 设置）→ 浅橙 Hero 卡（问候 · 吉祥物 · 开始创作 · 身份标签 · 三项数据）
+     → 深色六维雷达卡 →「你是谁 / 做什么 + 查看完整档案」→ 作品 2 列卡片
+     ========================================================================== */
   function render(state) {
     const p = state.profile || P().seed();
-    const comp = P().completeness(p);
     let six = { dims: [], reds: [], ambers: [], completeness: 0, evidenceCount: 0, totalReq: 0, satReq: 0, status: '观察' };
     try { six = IPM.engine.sixdim.analyzeAll(state); } catch (e) { /* 保底 */ }
-    const tone = six.reds.length ? 'red' : (six.ambers.length ? 'amber' : 'green');
     const radar = radarItems(state, six);
+    const worksCount = (state.evidence || []).length;
 
-    const meta = [
-      ['id', p.role || '未填身份'],
-      ['book', [p.college, p.major].filter(Boolean).join(' · ') || '未填学院 / 专业'],
-      ['place', p.location || '未填所在地'],
-      ['mail', p.email || '未填邮箱'],
-      ['chat', '微信 ' + (p.wechat || '未填')]
-    ];
-    if (p.ipId) meta.push(['star', '档案编号 ' + p.ipId]);
+    const edu = [p.college, p.major].filter(Boolean).join(' · ');
+    const city = String(p.location || '').split('·')[0].trim();
+    const chips = [
+      p.role ? `<span class="hm-chip brand">${U.esc(p.role)}</span>` : '',
+      edu ? `<span class="hm-chip">${U.esc(edu)}</span>` : '',
+      city ? `<span class="hm-chip">${U.esc(city)}</span>` : ''
+    ].join('');
+
+    const stat = (n, lb) => `<div class="hm-stat"><b>${U.esc(String(n))}</b><span>${U.esc(lb)}</span></div>`;
+    const rchips = [['标红', six.reds.length], ['黄码', six.ambers.length], ['已核', six.evidenceCount]]
+      .map(([k, v]) => `<span class="hm-rchip${k === '标红' ? ' red' : ''}">${U.esc(k)} ${U.esc(String(v))}</span>`).join('');
 
     return `<div class="view ipg-wrap">
-      <div class="ipg">
-        <div class="ipg-top">
-          <button class="ipg-icon-btn" data-act="go" data-view="profile-edit" title="编辑档案" aria-label="编辑档案">${ico('pen', 16)}</button>
-          <button class="ipg-icon-btn" data-act="prof-copy" data-hash="#/profile" title="分享 / 复制主页链接" aria-label="分享主页">${ico('share', 16)}</button>
-          <button class="ipg-icon-btn" data-act="prof-qr" data-hash="#/profile" title="二维码" aria-label="显示 IP 主页二维码">${ico('qr', 16)}</button>
-        </div>
-        ${heroHtml(p, meta, true)}
-        ${statsHtml([
-          ['users', Number(p.fans) || 0, '粉丝'],
-          ['heart', Number(p.likes) || 0, '点赞'],
-          ['grid', (state.evidence || []).length, '作品']
-        ])}
+      <div class="ipg ipg-home">
+        <header class="hm-appbar">
+          <div class="hm-who">
+            ${avatar(p, true)}
+            <b class="hm-name">${U.esc(p.name || '')}</b>
+          </div>
+          <div class="hm-bar-r">
+            <button type="button" class="hm-iconbtn" data-act="prof-notify" aria-label="提醒" title="提醒">${ico24('bell')}<i class="hm-reddot"></i></button>
+            <button type="button" class="hm-iconbtn" data-act="go" data-view="settings" aria-label="设置" title="设置">${ico24('gear')}</button>
+          </div>
+        </header>
 
-        <main class="ipg-main">
-          ${radarCard({
-            id: 'ipgRadar',
-            items: radar.items,
-            overall: radar.overall,
-            status: six.status,
-            tone,
-            chips: [['标红', six.reds.length], ['黄码', six.ambers.length], ['已核', six.evidenceCount]]
-          })}
-          ${archiveCard({
-            id: 'ipgArchive',
-            title: '档案',
-            groups: archiveGroups(p)
-          })}
-          ${worksSection({
-            title: '作品 · 来自证据柜',
-            cards: workFeed(state).map((it) => workCard(it, undefined, state)),
-            empty: ui.empty('证据柜还是空的', '去「证据输入」录入代表作')
-          })}
+        <section class="hm-hero" aria-label="个人 IP 首页">
+          <div class="hm-hero-copy">
+            <h1 class="hm-hi">你好，${U.esc(p.name || '')}</h1>
+            <p class="hm-slogan">把做过的事，写成可复用的 IP 资产。</p>
+          </div>
+          <img class="hm-art" src="assets/home-hero.png" alt="IP 角色" width="168" height="150">
+          <button type="button" class="hm-cta" data-act="go" data-view="evidence-input">${ico24('plus', 20)}<span>开始创作</span></button>
+          <div class="hm-meta">${chips}</div>
+          <div class="hm-stats">${stat(Number(p.fans) || 0, '粉丝')}${stat(Number(p.likes) || 0, '点赞')}${stat(worksCount, '作品')}</div>
+        </section>
+
+        <main class="ipg-main hm-main">
+          <section class="hm-radar" id="ipgRadar" aria-label="六维雷达与融合分">
+            <div class="hm-radar-top">
+              <div class="hm-radar-score">
+                <b class="hm-radar-num">${U.esc(String(radar.overall))}<small>%</small></b>
+                <span class="hm-radar-cap">六维融合分</span>
+              </div>
+              <div class="hm-radar-chips">${rchips}</div>
+            </div>
+            <div class="dim-radar-flex">
+              <div class="hm-radar-svg">${ui.radar(radar.items, 300, { label: '六维雷达：橙线有效性、浅蓝线数量、青绿线质量' })}</div>
+              ${ui.radarRules()}
+            </div>
+          </section>
+
+          <section class="hm-archive" id="ipgArchive" aria-label="档案">
+            <div class="hm-arch-row"><div class="hm-arch-k">你是谁</div><div class="hm-arch-v">${U.esc(p.q1 || '—')}</div></div>
+            <div class="hm-arch-row"><div class="hm-arch-k">做什么</div><div class="hm-arch-v">${U.esc(p.q2 || '—')}</div></div>
+            <button type="button" class="hm-arch-btn" data-act="prof-arch-more">查看完整档案</button>
+            <div class="hm-tools">
+              <button type="button" class="hm-tool" data-act="go" data-view="profile-edit">${ico('pen', 15)}编辑档案</button>
+              <button type="button" class="hm-tool" data-act="prof-copy" data-hash="#/profile" title="分享 / 复制主页链接">${ico('share', 15)}分享主页</button>
+              <button type="button" class="hm-tool" data-act="prof-qr" data-hash="#/profile" title="显示 IP 主页二维码">${ico('qr', 15)}二维码</button>
+            </div>
+          </section>
+
+          <div class="hm-works-hd"><h2>作品</h2><span class="hm-works-n">${worksCount} 件</span></div>
+          ${worksCount ? cardsGrid(workFeed(state).map((it) => workCard(it, undefined, state))) : ui.empty('证据柜还是空的', '去「证据输入」录入代表作')}
 
           <div class="ipg-foot">
-            证据 ${(state.evidence || []).length} 条 · 材料 ${(state.assets || []).length} 件 · 台词 ${U.esc(p.testimony ? p.testimony.length : 0)} 句 ·
+            证据 ${worksCount} 条 · 材料 ${(state.assets || []).length} 件 · 台词 ${U.esc(p.testimony ? p.testimony.length : 0)} 句 ·
             <button class="ipg-link" data-act="prof-export">导出档案为图片或 PDF</button>
           </div>
         </main>
@@ -718,12 +761,31 @@
       openQrModal(p, shareUrl(ctx.data('hash') || '#/profile'));
       return { render: false };
     },
+    'prof-notify'(el, ctx) {
+      /* 铃铛：提醒 = 还有哪些页面没填完（与进入时的「还有 N 个页面没填完」弹层同源） */
+      let body = '<p class="lede">暂时没有新提醒。</p>';
+      try {
+        const stt = IPM.onboardingStatus ? IPM.onboardingStatus(ctx.state) : null;
+        if (stt) {
+          const todo = [];
+          if (stt.evMiss.length + stt.checkMiss.length > 0) todo.push({ v: 'evidence-input', t: '证据输入', d: '五问 / 他证 / 一句话 / 三项自检' });
+          if (stt.sixMiss.length > 0) todo.push({ v: 'sixdim-form', t: '六维测量表', d: 'IP 形象 / 兴趣 / 技能 / 人格 / 资源 / 目标' });
+          if (!stt.profileDone) todo.push({ v: 'profile-edit', t: '填写个人 IP 档案', d: '基本信息 / 一句话 / 素材三栏 / 授权核验' });
+          if (todo.length) {
+            body = `<p class="lede">还有 ${todo.length} 个页面没填完：</p>
+              <div class="stack tight mt2">${todo.map((x) => `<button type="button" class="btn block" data-act="go" data-view="${x.v}">${U.esc(x.t)} · ${U.esc(x.d)}</button>`).join('')}</div>`;
+          }
+        }
+      } catch (e) { /* noop */ }
+      ui.sheet({ title: '提醒', body });
+      return { render: false };
+    },
     'prof-arch-more'(el, ctx) {
       const p = ctx.state.profile || P().seed();
       const comp = IPM.data.profile.completeness(p);
       openArchiveModal({
         profile: p,
-        groups: archiveGroups(p),
+        groups: archiveGroupsFull(p),
         pct: comp.pct,
         stats: [
           ['users', Number(p.fans) || 0, '粉丝'],

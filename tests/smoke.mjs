@@ -344,14 +344,14 @@ if (state) {
     /* 个人 IP 主页：单页（顶部 → 雷达 → 档案板块 → 作品），不再有标签页 */
     IPM.app.go('profile', '');
     const prof = document.getElementById('stage').innerHTML;
-    const needProf = ['ipg', '六维雷达', '档案', '作品 · 来自证据柜'];
+    const needProf = ['ipg-home', 'hm-hero', '你好，林小满', '开始创作', '六维融合分', '查看完整档案', 'xg-card'];
     const lack = needProf.filter((k) => !prof.includes(k));
-    (!lack.length) ? ok(`IP 主页渲染 OK（${prof.length} 字符，含雷达 / 档案板块 / 作品）`) : bad('IP 主页缺少：' + lack.join(', '));
+    (!lack.length) ? ok(`IP 主页渲染 OK（${prof.length} 字符，含新 Hero / 深色雷达 / 档案 / 作品）`) : bad('IP 主页缺少：' + lack.join(', '));
     (!prof.includes('你适合做哪一类 IP') && !prof.includes('ipg-upload') && !prof.includes('上传材料') && !prof.includes('prof-upload'))
       ? ok('IP 主页已删除「你适合做哪一类 IP」与「上传材料」板块') : bad('IP 主页仍有方向建议或上传材料板块');
     (!prof.includes('ipg-tabs') && !prof.includes('ipg-tab"'))
       ? ok('IP 主页已删除概览 / 作品 / 档案三个标签页') : bad('IP 主页仍有标签页');
-    (prof.indexOf('ipgArchive') > 0 && prof.indexOf('ipgArchive') < prof.indexOf('作品 · 来自证据柜'))
+    (prof.indexOf('ipgArchive') > 0 && prof.indexOf('ipgArchive') < prof.indexOf('hm-works-hd'))
       ? ok('档案内容做成独立板块，位置在作品上方') : bad('档案板块不在作品上方');
     (['成就', '五个指数', '拆解 · 陷阱库'].every((k) => !prof.includes(k)))
       ? ok('IP 主页已删除：成就 / 五个指数 / 拆解·陷阱库（置顶改名为证据库）') : bad('IP 主页仍有应删除的板块');
@@ -549,7 +549,7 @@ if (state) {
     /* 作品：主页下方的小红书卡片（已无独立标签页、无上传入口） */
     IPM.app.go('profile', '');
     const worksHtml = document.getElementById('stage').innerHTML;
-    (worksHtml.includes('作品 · 来自证据柜') && !worksHtml.includes('prof-upload') && !worksHtml.includes('pfFile'))
+    (worksHtml.includes('hm-works-hd') && worksHtml.includes('xg-card') && !worksHtml.includes('prof-upload') && !worksHtml.includes('pfFile'))
       ? ok('作品区：呈现证据柜内容（上传材料入口已删除）') : bad('作品区结构不符');
     (!!(IPM.views.work && typeof IPM.views.work.render === 'function'))
       ? ok('作品详情页已注册（#/work/<证据ID>）') : bad('作品详情页缺失');
@@ -584,10 +584,10 @@ if (state) {
     const home2 = document.getElementById('stage').innerHTML;
     (home2.includes('data-act="prof-qr"') && home2.includes('显示 IP 主页二维码'))
       ? ok('IP 主页右上角有二维码按钮') : bad('IP 主页缺少二维码按钮');
-    (home2.includes('ipg-hero-id') && home2.includes('ipg-hero-meta') && !home2.includes('ipg-cols'))
-      ? ok('IP 主页顶部：左头像 + 名称，右侧地址 / 邮箱 / 微信等') : bad('IP 主页顶部不是左右排版');
-    (home2.includes('作品 · 来自证据柜') && home2.includes('xg-card') && home2.indexOf('ipgRadar') < home2.indexOf('作品 · 来自证据柜'))
-      ? ok('作品区在概览（雷达）下方') : bad('作品区不在概览下方');
+    (home2.includes('hm-appbar') && home2.includes('hm-who') && home2.includes('hm-hero') && home2.includes('hm-art') && !home2.includes('ipg-cols'))
+      ? ok('IP 主页顶部：Appbar（头像 + 名字 / 铃铛 / 设置）→ 浅橙 Hero 卡（你好 + 吉祥物 + 身份标签）') : bad('IP 主页顶部不是新 Appbar + Hero 卡');
+    (home2.includes('hm-works-hd') && home2.includes('xg-card') && home2.indexOf('ipgRadar') < home2.indexOf('hm-works-hd'))
+      ? ok('作品区在深色雷达（融合分）下方') : bad('作品区不在雷达下方');
     (() => {
       const ev = (IPM.store.state.evidence || [])[0];
       if (!ev) return false;
@@ -600,9 +600,9 @@ if (state) {
     /* 档案：已从标签页改成主页里的独立板块（作品上方） */
     IPM.app.go('profile', '');
     const archHtml = document.getElementById('stage').innerHTML;
-    (archHtml.includes('ipg-archive') && archHtml.includes('ipg-arch-groups') && archHtml.includes('查看完整档案')
-      && !archHtml.includes('href="#/profile-edit"'))
-      ? ok('档案板块：五问 + 「查看完整档案」（编辑 / 导出移入弹窗）') : bad('档案板块缺失');
+    (archHtml.includes('hm-archive') && archHtml.includes('hm-arch-k">你是谁') && archHtml.includes('hm-arch-k">做什么')
+      && archHtml.includes('查看完整档案') && !archHtml.includes('href="#/profile-edit"'))
+      ? ok('档案板块：「你是谁 / 做什么」+「查看完整档案」（编辑 / 导出移入弹窗）') : bad('档案板块缺失');
 
     /* 第三轮：档案删除「代表作与一句话」；导出改为图片或 PDF */
     (!archHtml.includes('代表作与一句话') && archHtml.includes('导出档案为图片或 PDF') && !archHtml.includes('导出档案 JSON'))
@@ -703,9 +703,9 @@ if (state) {
     (() => {
       IPM.app.go('profile', '');
       const mine = document.getElementById('stage').innerHTML;
-      const skeleton = ['ipg-hero-id', 'ipg-hero-meta', 'ipg-radar', 'dim-radar-flex', 'radar-rules', 'ipg-archive', 'xg-grid'];
-      return skeleton.every((k) => mine.includes(k) && pubHtml.includes(k));
-    })() ? ok('所有账号主页与我的主页共用同一套骨架（逐个板块类名一致）') : bad('账号主页与我的主页排版不一致');
+      const shared = ['dim-radar-flex', 'radar-rules', 'xg-grid'];
+      return shared.every((k) => mine.includes(k) && pubHtml.includes(k));
+    })() ? ok('我的主页与公开主页共用雷达组件 / 图例 / 作品网格（首页 v2 为独立新布局）') : bad('账号主页与我的主页共用组件不一致');
     (() => {
       IPM.app.go('pubwork', 'u04.0');
       const d = document.getElementById('stage').innerHTML;
@@ -813,13 +813,11 @@ if (state) {
   (PP.featuredIds(IPM.store.state).join(',') === beforeIds.join(','))
     ? ok('清掉手动设置后回到默认前三个') : bad('默认代表作未恢复');
 
-  /* 4b. 顶部数据通栏：粉丝 / 点赞 / 作品数，每项 = 图标 + 数据 */
-  (/\.ipg-stats\{[^}]*width:100vw[^}]*margin:4px calc\(50% - 50vw\) 0/.test(themeCss))
-    ? ok('顶部数据通栏：左右无边距，撑到页面左右边缘') : bad('数据通栏样式缺失');
-  const statN = (profHtml.match(/class="ipg-stat"/g) || []).length;
-  const statTxt = (profHtml.match(/<span class="ipg-stat"[^>]*>.*?<\/span>/g) || []).map((s) => s.replace(/<[^>]*>/g, '').trim());
-  (statN === 3 && statTxt.length === 3 && statTxt[2] === '作品' + (state.evidence || []).length)
-    ? ok(`顶部数据通栏：粉丝 / 点赞 / 作品数三项（图标 + 文字 + 数据，作品数 ${(state.evidence || []).length}）`) : bad('数据通栏项数或内容不对：' + JSON.stringify(statTxt));
+  /* 4b. 首页 v2：Hero 卡底部三项数据（粉丝 / 点赞 / 作品，数字在上 + 标签在下） */
+  const statN = (profHtml.match(/class="hm-stat"/g) || []).length;
+  const statTxt = [...profHtml.matchAll(/class="hm-stat"><b>([^<]*)<\/b><span>([^<]*)<\/span>/g)].map((x) => x[1] + x[2]);
+  (statN === 3 && statTxt.length === 3 && statTxt[0].endsWith('粉丝') && statTxt[1].endsWith('点赞') && statTxt[2].endsWith('作品'))
+    ? ok(`Hero 卡底部三项数据：粉丝 / 点赞 / 作品（数字在上、标签在下，作品数 ${(state.evidence || []).length}）`) : bad('Hero 卡三项数据不对：' + JSON.stringify(statTxt));
 
   /* 5. 六维测量表：12 道 MBTI（四个维度各 3 道），多数票定字母 */
   IPM.app.go('sixdim-form', '');
@@ -905,14 +903,12 @@ if (state) {
     && /--radar-1:\s*#FFFFFF/.test(tokensCss) && /--radar-2:\s*#FFF4EC/.test(tokensCss))
     ? ok('六维雷达卡为白卡 + 浅橙渐变（#FFFFFF → #FFF4EC）') : bad('雷达卡渐变令牌不对');
 
-  /* 5. 顶部数据通栏：图标旁加文字 */
+  /* 5. 首页 v2：Hero 卡底部三项数据 = 数值 + 标签 */
   IPM.app.go('profile', '');
   const profHtml6 = document.getElementById('stage').innerHTML;
-  const statSpans = profHtml6.match(/<span class="ipg-stat"[^>]*>.*?<\/span>/g) || [];
-  const statLabels = statSpans.map((s) => (s.match(/class="ipg-stat-lb">([^<]*)</) || [])[1]);
-  const orderOk = statSpans.every((s) => s.indexOf('ipg-stat-lb') > -1 && s.indexOf('<b>') > s.indexOf('ipg-stat-lb'));
-  (statLabels.join('/') === '粉丝/点赞/作品' && orderOk)
-    ? ok('顶部三项图标旁已加文字：粉丝 / 点赞 / 作品（顺序 = 图标 → 文字 → 数值）') : bad('图标旁文字不对：' + statLabels.join('/'));
+  const hmStats = [...profHtml6.matchAll(/class="hm-stat"><b>([^<]*)<\/b><span>([^<]*)<\/span>/g)].map((x) => x[1] + x[2]);
+  (hmStats.length === 3 && hmStats[0].endsWith('粉丝') && hmStats[1].endsWith('点赞') && hmStats[2].endsWith('作品'))
+    ? ok('Hero 卡三项数据：粉丝 / 点赞 / 作品（数字在上、标签在下）') : bad('Hero 卡三项数据不对：' + hmStats.join('/'));
 
   /* 6. 数据通栏去掉背景色 */
   (/\.ipg-stats\{[^}]*background:transparent[^}]*\}/.test(themeCss6) && !/\.ipg-stats\{[^}]*background:var\(--tint/.test(themeCss6))
@@ -965,9 +961,9 @@ if (state) {
   /* 3. 个人 IP 页档案：只显示五问 + 「查看完整档案」；完整档案是居中弹窗 */
   IPM.app.go('profile', '');
   const profHtml7 = document.getElementById('stage').innerHTML;
-  const archGt = (profHtml7.match(/class="ipg-arch-gt">([^<]*)/g) || []).map((s) => s.replace(/.*">|</g, ''));
-  (archGt.join('/') === '五问' && /data-act="prof-arch-more"/.test(profHtml7) && profHtml7.includes('查看完整档案'))
-    ? ok('个人 IP 页档案：只显示五问 + 「查看完整档案」') : bad('档案板块未折叠：' + archGt.join('/'));
+  const archGt = [...profHtml7.matchAll(/class="hm-arch-k">([^<]*)/g)].map((m) => m[1]);
+  (archGt.join('/') === '你是谁/做什么' && /data-act="prof-arch-more"/.test(profHtml7) && profHtml7.includes('查看完整档案'))
+    ? ok('个人 IP 页档案：只显示「你是谁 / 做什么」+「查看完整档案」') : bad('档案板块未折叠：' + archGt.join('/'));
   (typeof IPM.profilePage.openArchiveModal === 'function')
     ? ok('「查看完整档案」对应居中弹窗函数 openArchiveModal') : bad('缺少 openArchiveModal');
   (function(){
@@ -1056,9 +1052,9 @@ if (state) {
   /* 8. 档案卡上不再出现「基本信息」分组 */
   IPM.app.go('profile', '');
   const hProf = document.getElementById('stage').innerHTML;
-  const profG = (hProf.match(/class="ipg-arch-gt">([^<]*)/g) || []).map((x) => x.replace(/.*">|</g, ''));
-  (profG.join('/') === '五问' && !hProf.includes('>基本信息<'))
-    ? ok('档案卡只剩「五问」，基本信息与完整度已移入居中弹窗') : bad('档案卡分组不对：' + profG.join('/'));
+  const profG = [...hProf.matchAll(/class="hm-arch-k">([^<]*)/g)].map((m) => m[1]);
+  (profG.join('/') === '你是谁/做什么' && !hProf.includes('>基本信息<'))
+    ? ok('档案卡只剩「你是谁 / 做什么」，基本信息与完整度已移入居中弹窗') : bad('档案卡分组不对：' + profG.join('/'));
 }
 
 /* -------------------------------------------------- 第九轮（2026-12-12） */
@@ -1165,9 +1161,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261217c') && indexHtml10.includes('js/views/login.js?v=20261217c')
-    && indexHtml10.includes('js/views/register.js?v=20261217c') && indexHtml10.includes('content="20261217c"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217c') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261217d') && indexHtml10.includes('js/views/login.js?v=20261217d')
+    && indexHtml10.includes('js/views/register.js?v=20261217d') && indexHtml10.includes('content="20261217d"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217d') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
@@ -1218,6 +1214,67 @@ if (state) {
   IPM.login.enter();
   (!document.getElementById('stage').innerHTML.includes('register-view'))
     ? ok('从注册页可返回登录 / 进入 App（登录门放行后不再拦截）') : bad('登录门未放行');
+}
+
+/* -------------------------------------------------- 第十一轮（2026-12-17）· 首页 v2 */
+group('18. 2026-12-17 首页 v2（参考设计图：Appbar + Hero 卡 + 深色雷达 + 档案 + 作品）');
+if (state) {
+  IPM.app.go('profile', '');
+  const homeV2 = document.getElementById('stage').innerHTML;
+  const themeV2 = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+  const profJsV2 = fs.readFileSync(path.join(APP, 'js/views/profile.js'), 'utf8');
+  const wc2 = (state.evidence || []).length;
+
+  (homeV2.includes('hm-appbar') && homeV2.includes('hm-who') && homeV2.includes('data-act="prof-notify"')
+    && homeV2.includes('data-view="settings"') && homeV2.includes('hm-reddot')
+    && typeof IPM.views.profile.actions['prof-notify'] === 'function')
+    ? ok('顶部 Appbar：头像 + 名字 / 铃铛（红点 → 提醒弹层）+ 设置齿轮（→ 设置）') : bad('Appbar 结构缺失');
+
+  (/\.ipg-home \.hm-appbar\{[^}]*position:sticky; top:0/.test(themeV2))
+    ? ok('Appbar sticky 吸顶（滚动时保留）') : bad('Appbar 未设为 sticky');
+
+  (homeV2.includes('hm-hero') && homeV2.includes('你好，林小满')
+    && homeV2.includes('把做过的事，写成可复用的 IP 资产。') && homeV2.includes('assets/home-hero.png')
+    && homeV2.includes('hm-cta') && homeV2.includes('data-view="evidence-input"')
+    && fs.existsSync(path.join(APP, 'assets/home-hero.png')))
+    ? ok('浅橙 Hero 卡：你好，林小满 + 标语 + 吉祥物 + 「＋ 开始创作」（→ 证据输入）') : bad('Hero 卡缺失');
+
+  (homeV2.includes('hm-chip brand">学生') && homeV2.includes('创意设计学院 · 数字媒体技术 · 2024 级')
+    && homeV2.includes('>绵阳<'))
+    ? ok('Hero 身份标签：学生（橙）/ 学院 · 专业 · 年级 / 绵阳') : bad('Hero 身份标签缺失');
+
+  (homeV2.includes('hm-stats') && homeV2.includes('<b>' + wc2 + '</b><span>作品</span>')
+    && homeV2.includes('<span>粉丝</span>') && homeV2.includes('<span>点赞</span>'))
+    ? ok(`Hero 底部三项数据：粉丝 / 点赞 / 作品（作品 ${wc2} 件）`) : bad('Hero 三项数据缺失');
+
+  (/\.ipg-home \.hm-radar\{[^}]*background:linear-gradient\(160deg,#1A1A1A 0%,#0B0B0B 100%\)/.test(themeV2)
+    && homeV2.includes('hm-radar-num') && homeV2.includes('六维融合分')
+    && homeV2.includes('hm-rchip red">标红') && homeV2.includes('hm-radar-chips'))
+    ? ok('深色六维雷达卡：54% 六维融合分 + 标红 / 黄码 / 已核 chips') : bad('深色雷达卡缺失');
+
+  (themeV2.includes('.ipg-home .hm-radar .chart .s-line.s-validity{ stroke:#F37021; fill:#F37021; }')
+    && themeV2.includes('.ipg-home .hm-radar .chart .s-line.s-quantity{ stroke:#59C9FF; fill:#59C9FF; }')
+    && themeV2.includes('.ipg-home .hm-radar .chart .s-line.s-quality{ stroke:#70F3CE; fill:#70F3CE; }'))
+    ? ok('深色雷达三线配色：有效性橙 / 数量浅蓝 / 质量青绿（附同色图例）') : bad('深色雷达三线配色未设');
+
+  (homeV2.includes('hm-archive') && homeV2.includes('hm-arch-k">你是谁') && homeV2.includes('hm-arch-k">做什么')
+    && homeV2.includes('hm-arch-btn') && homeV2.includes('查看完整档案'))
+    ? ok('档案卡：你是谁 / 做什么 + 橙色浅底「查看完整档案」') : bad('首页档案卡缺失');
+
+  (homeV2.includes('hm-tools') && homeV2.includes('data-view="profile-edit"')
+    && homeV2.includes('data-act="prof-copy"') && homeV2.includes('data-act="prof-qr"')
+    && homeV2.includes('data-act="prof-export"'))
+    ? ok('原功能保留：编辑档案 / 分享主页 / 二维码 / 导出档案（在档案卡工具行与页脚）') : bad('原主页功能入口丢失');
+
+  (homeV2.includes('hm-works-hd') && homeV2.includes('<h2>作品</h2>') && homeV2.includes('hm-works-n">' + wc2 + ' 件')
+    && homeV2.includes('xg-card') && !homeV2.includes('ipg-top'))
+    ? ok('作品区：大标题「作品」+ 件数 + 2 列卡片（旧的 ipg-top 图标行已移除）') : bad('作品区标题或结构不对');
+
+  (/.ipg-home \.xg-cover\{ aspect-ratio:4\/3; \}/.test(themeV2) && profJsV2.includes(' · ${U.esc(kindLabel)}`'))
+    ? ok('作品卡：4:3 封面 + 标题 + 元信息行（分类 · 状态 · 视频/图片/文字）') : bad('作品卡样式未按参考图调整');
+
+  (profJsV2.includes('联系与编号') && profJsV2.includes('archiveGroupsFull'))
+    ? ok('原 hero 里的联系方式 / 档案编号已移入「完整档案」弹窗（信息不丢）') : bad('联系方式信息丢失');
 }
 
 /* ------------------------------------------------------------------ 汇总 */
