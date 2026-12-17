@@ -384,3 +384,14 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 数据 | `state.profile.avatar` = dataURL；`avatar(p,photo)` 优先用它（首页 appbar）；无则首页默认 avatar-linxiaoman.svg |
 | 新动作 | prof-avatar-pick（触发文件选择）· prof-avatar-clear（清空恢复默认） |
 | 构建号 | 20261217i |
+
+
+### 9.16 IP 社区顶部反馈契约（2026-12-17）
+
+| 契约 | 说明 |
+|---|---|
+| 顶部 | collection 主页无 `<h1>` / `.cmp-top` / `.cmp-tab` / `data-act="col-cat"`；第一块是 `.cmp-hot`「热门 IP」 |
+| 数据 | 热门 IP 固定全部账号（ranking all 前 4）；同方向的人固定 interest（兴趣 · 非遗） |
+| 保留 | 「查看全部」→ #/collection/all · 9 张全部分类卡片 · 同方向的人账号列表 |
+| 删除 | catTabs / currentCat / col-cat action / .cmp-top 等 CSS |
+| 构建号 | 20261217j |

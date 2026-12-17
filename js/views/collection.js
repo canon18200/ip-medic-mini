@@ -9,11 +9,6 @@
   const U = IPM.util, ui = IPM.ui;
   const C = () => IPM.data.collection;
 
-  function currentCat(state) {
-    /* 2026-12-17 IP 社区 v2：分类 tab 选中项（默认「全部」） */
-    const c = (state.ui && state.ui.colCat) || 'all';
-    return (c === 'all' || C().catOf(c)) ? c : 'all';
-  }
   function currentSort(state) {
     return (state.ui && state.ui.colSort) === 'fans' ? 'fans' : 'likes';
   }
@@ -33,12 +28,6 @@
     </a>`;
   }
 
-  /* 2026-12-17：横向分类 tab（全部 + 9 个分类），点击过滤「热门 IP」 */
-  function catTabs(state) {
-    const sel = currentCat(state);
-    const one = (id, name) => `<button type="button" class="cmp-tab${sel === id ? ' on' : ''}" data-act="col-cat" data-cat="${U.esc(id)}">${U.esc(name)}</button>`;
-    return `<nav class="cmp-tabs" aria-label="IP 社区分类">${one('all', '全部')}${C().CATS.map((c) => one(c.id, c.name)).join('')}</nav>`;
-  }
 
   /* 分类卡片：两列，点击进入该分类列表页 */
   function catCard(c, n) {
@@ -82,22 +71,17 @@
     </a>`;
   }
 
-  /* 社区首页（2026-12-17 参考图）：标题 + 分类 tab →「热门 IP / 查看全部」4 张 →「同方向的人」→ 全部分类 */
+  /* 社区首页：2026-12-17 按要求去掉顶部「IP 社区」标题与分类 tab —— 页面最顶部就是「热门 IP」板块
+     →「热门 IP / 查看全部」4 张 →「同方向的人」→ 全部分类 */
   function collectionView(state) {
-    const sel = currentCat(state);
-    const hot = C().ranking(sel, 'likes').slice(0, 4);
+    const hot = C().ranking('all', 'likes').slice(0, 4);
     const counts = C().counts();
-    /* 同方向的人：全部时取「兴趣」方向（非遗）；选了分类就跟这个分类 */
-    const sdCat = C().catOf(sel === 'all' ? 'interest' : sel) || C().CATS[0];
+    /* 同方向的人：固定取「兴趣」方向（非遗） */
+    const sdCat = C().catOf('interest') || C().CATS[0];
     const sdTag = String(sdCat.desc || '').split('、')[0] || sdCat.name;
     const sdList = C().ranking(sdCat.id, 'likes').slice(0, 3);
 
     return `<div class="view col-view cmp">
-      <header class="cmp-top">
-        <h1 class="cmp-title">IP 社区</h1>
-        ${catTabs(state)}
-      </header>
-
       <section class="cmp-hot">
         <div class="cmp-hd"><h2>热门 IP</h2><a class="cmp-more" href="#/collection/all">查看全部</a></div>
         <div class="col-hotgrid">${hot.map((a, i) => hotCard(a, i)).join('')}</div>
@@ -350,13 +334,6 @@
       }, true);
     },
     actions: {
-      /* 2026-12-17：分类 tab 过滤（全部 + 9 个分类），过滤「热门 IP」与「同方向的人」 */
-      'col-cat'(el, ctx) {
-        ctx.state.ui = ctx.state.ui || {};
-        const v = el.getAttribute('data-cat') || 'all';
-        ctx.state.ui.colCat = v === 'all' || C().catOf(v) ? v : 'all';
-        IPM.store.save();
-      },
       'col-sort'(el, ctx) {
         ctx.state.ui = ctx.state.ui || {};
         ctx.state.ui.colSort = el.getAttribute('data-by') === 'fans' ? 'fans' : 'likes';

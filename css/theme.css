@@ -898,12 +898,6 @@ body.dim-mode .more-fab{ display:none !important; }
    ========================================================================== */
 body.col-mode .more-fab{ display:none !important; }
 
-.cmp .cmp-top{ position:sticky; top:0; z-index:40; margin:-12px -12px 0; padding:10px 16px 0; background:var(--bg); }
-.cmp .cmp-title{ margin:0; font-size:22px; font-weight:800; color:var(--text); line-height:1.3; }
-.cmp .cmp-tabs{ display:flex; gap:4px; overflow-x:auto; padding:8px 0 10px; scrollbar-width:none; }
-.cmp .cmp-tabs::-webkit-scrollbar{ display:none; }
-.cmp .cmp-tab{ flex:none; display:inline-flex; align-items:center; height:34px; padding:0 15px; border:0; border-radius:999px; background:transparent; color:var(--text-2); font-size:13.5px; font-weight:600; cursor:pointer; }
-.cmp .cmp-tab.on{ background:var(--accent); color:#fff; }
 .cmp .cmp-hd{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:2px 2px 8px; }
 .cmp .cmp-hd h2{ margin:0; font-size:22px; font-weight:800; color:var(--text); }
 .cmp .cmp-more{ font-size:13px; font-weight:700; color:var(--accent); text-decoration:none; }

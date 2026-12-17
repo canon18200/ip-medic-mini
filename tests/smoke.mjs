@@ -1097,11 +1097,11 @@ if (state) {
     return !!before;
   })() ? ok('分类列表页：列表项带排序数值') : bad('分类列表页缺少排序数值');
 
-  /* 5. 2026-12-17 v2：分类 tab（cmp-tab + col-cat）重新上线；旧的 tagBar 多行标签仍下线 */
+  /* 5. 2026-12-17 v3：分类 tab 也已按要求删除（无 cmp-tab / col-cat）；旧的 tagBar 多行标签仍下线 */
   (function(){
     const js = fs.readFileSync(path.join(APP, 'js/views/collection.js'), 'utf8');
-    return !js.includes('function tagBar') && js.includes("'col-cat'(el") && colHome.includes('class="cmp-tab');
-  })() ? ok('新分类 tab（cmp-tab + col-cat）已上线；旧的 tagBar 多行标签仍下线') : bad('分类 tab 状态不对');
+    return !js.includes('function tagBar') && !js.includes("'col-cat'(el") && !colHome.includes('class="cmp-tab');
+  })() ? ok('分类 tab 已删除（无 cmp-tab / col-cat）；旧的 tagBar 多行标签仍下线') : bad('分类 tab 状态不对');
 }
 
 /* -------------------------------------------------- 第十轮（2026-12-17） */
@@ -1164,9 +1164,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261217i') && indexHtml10.includes('js/views/login.js?v=20261217i')
-    && indexHtml10.includes('js/views/register.js?v=20261217i') && indexHtml10.includes('content="20261217i"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217i') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261217j') && indexHtml10.includes('js/views/login.js?v=20261217j')
+    && indexHtml10.includes('js/views/register.js?v=20261217j') && indexHtml10.includes('content="20261217j"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217j') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
@@ -1384,17 +1384,18 @@ if (state) {
 }
 
 /* -------------------------------------------------- 第十四轮（2026-12-17）· IP 社区 v2 */
-group('21. 2026-12-17 IP 社区 v2（标题 + 分类 tab + 热门 IP 大图卡 + 同方向的人）');
+group('21. 2026-12-17 IP 社区 v2（热门 IP 大图卡 + 同方向的人）· 顶部只保留热门 IP');
 if (state) {
   IPM.app.go('collection', '');
   const cmpHtml = document.getElementById('stage').innerHTML;
   const themeCmp = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
-  const tabN = (cmpHtml.match(/class="cmp-tab[ "]/g) || []).length;
 
-  (cmpHtml.includes('cmp-top') && cmpHtml.includes('cmp-title">IP 社区') && tabN === 10
-    && cmpHtml.includes('data-cat="all"') && cmpHtml.includes('data-cat="interest"')
-    && cmpHtml.includes('class="cmp-tab on"'))
-    ? ok('IP 社区 v2 页头：标题 + 分类 tab（全部橙胶囊 + 9 个分类）') : bad('IP 社区 v2 页头缺失');
+  (!cmpHtml.includes('cmp-top') && !cmpHtml.includes('cmp-title') && !cmpHtml.includes('cmp-tabs') && !cmpHtml.includes('cmp-tab')
+    && !cmpHtml.includes('data-act="col-cat"') && !cmpHtml.includes('IP 社区') && !cmpHtml.includes('<h1')
+    && typeof IPM.views.collection.actions['col-cat'] !== 'function'
+    && cmpHtml.indexOf('热门 IP') >= 0 && cmpHtml.indexOf('热门 IP') < cmpHtml.indexOf('同方向的人')
+    && cmpHtml.indexOf('热门 IP') < cmpHtml.indexOf('全部分类'))
+    ? ok('IP 社区顶部标题「IP 社区」与分类 tab 已删除：页面最顶部就是「热门 IP」板块') : bad('IP 社区顶部仍有标题或 tab');
 
   (cmpHtml.includes('cmp-hd') && cmpHtml.includes('<h2>热门 IP</h2>') && cmpHtml.includes('cmp-more')
     && cmpHtml.includes('href="#/collection/all"') && cmpHtml.includes('查看全部'))
@@ -1411,27 +1412,15 @@ if (state) {
   (cmpHtml.includes('col-catgrid') && (cmpHtml.match(/class="col-catcard"/g) || []).length === 9)
     ? ok('原 9 个分类卡片保留在「全部分类」') : bad('分类卡片丢失');
 
-  (typeof IPM.views.collection.actions['col-cat'] === 'function'
-    && /\.cmp \.cmp-top\{[^}]*position:sticky; top:0/.test(themeCmp)
-    && /\.view\.cmp\{ grid-template-columns:minmax\(0,1fr\); \}/.test(themeCmp))
-    ? ok('新动作 col-cat + sticky 页头 + grid 溢宽修正') : bad('IP 社区 v2 动作/样式缺失');
+  (/\.view\.cmp\{ grid-template-columns:minmax\(0,1fr\); \}/.test(themeCmp)
+    && !/\.cmp \.cmp-top\{/.test(themeCmp) && !/\.cmp \.cmp-tab\{/.test(themeCmp))
+    ? ok('顶部标题 / 分类 tab 的 CSS 也一并清理；grid 溢宽修正保留') : bad('顶部标题 CSS 未清理');
 
   IPM.app.go('collection', 'all');
   const cmpAll = document.getElementById('stage').innerHTML;
   ((cmpAll.match(/class="col-row"/g) || []).length === 26 && cmpAll.includes('全部 IP · 26')
     && cmpAll.includes('按点赞') && cmpAll.includes('返回 IP 社区'))
     ? ok('查看全部 → #/collection/all：全部 26 个 IP + 点赞 / 粉丝排序') : bad('查看全部列表页缺失');
-
-  const keepCat = state.ui && state.ui.colCat;
-  state.ui = state.ui || {};
-  state.ui.colCat = 'skill';
-  location.hash = '#/collection'; IPM.app.render();
-  const cmpSkill = document.getElementById('stage').innerHTML;
-  const filterOk = cmpSkill.includes('AI 工作流小林') && !cmpSkill.includes('橘猫观察日记')
-    && cmpSkill.includes('cmp-same-tag">技能 · 设计');
-  state.ui.colCat = keepCat || 'all';
-  IPM.store.save();
-  filterOk ? ok('分类 tab 过滤生效：技能 → 技能类热门 IP + 「技能 · 设计」同方向') : bad('分类 tab 过滤未生效');
 }
 
 /* -------------------------------------------------- 第十五轮（2026-12-17）· 反馈修订 */
