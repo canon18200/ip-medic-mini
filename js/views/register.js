@@ -2,14 +2,13 @@
    IP-MEDIC v3 · views/register.js — 注册新账号
    2026-12-17：与登录页 v2 同一套设计语言（Hero 插画 → 大标题 → 带标签浅橙输入框 →
               橙色胶囊主按钮 → 文字链 → 底部协议勾选）
-   字段（沿用 1217 原型注册屏）：学号 / 手机号 / 短信验证码（获取验证码）/ 设置密码 / 确认密码
+   字段：学号 / 设置密码 / 确认密码（2026-12-17 精简为学号 + 密码）
    ========================================================================== */
 (function (IPM) {
   'use strict';
 
-  /* 内存态：同意协议 / 验证码已发送（只切 DOM，不重渲染，避免清空已填字段） */
+  /* 内存态：同意协议（只切 DOM，不重渲染，避免清空已填字段） */
   let consent = false;
-  let sent = false;
 
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.6l4.8 4.8L19.5 6.6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -36,16 +35,10 @@
   function submit(el) {
     const root = getRoot(el);
     const sid = root ? readVal(root, '#regSid').trim() : '';
-    const phone = root ? readVal(root, '#regPhone').trim() : '';
-    const code = root ? readVal(root, '#regCode').trim() : '';
     const pwd = root ? readVal(root, '#regPwd') : '';
     const pwd2 = root ? readVal(root, '#regPwd2') : '';
 
     if (!sid) { setError(el, '请输入学号'); focusField(root, '#regSid'); return; }
-    if (!phone) { setError(el, '请输入手机号'); focusField(root, '#regPhone'); return; }
-    if (!/^1[3-9]\d{9}$/.test(phone)) { setError(el, '请输入正确的 11 位手机号'); focusField(root, '#regPhone'); return; }
-    if (!code) { setError(el, '请输入短信验证码'); focusField(root, '#regCode'); return; }
-    if (!/^\d{6}$/.test(code)) { setError(el, '验证码为 6 位数字'); focusField(root, '#regCode'); return; }
     if (!pwd) { setError(el, '请设置密码'); focusField(root, '#regPwd'); return; }
     if (pwd.length < 6) { setError(el, '密码至少 6 位'); focusField(root, '#regPwd'); return; }
     if (pwd !== pwd2) { setError(el, '两次输入的密码不一致'); focusField(root, '#regPwd2'); return; }
@@ -63,22 +56,11 @@
       </div>
       <div class="lg-body">
         <h1 class="lg-h1">注册新账号</h1>
-        <p class="lg-lead">用学号与手机号注册，登录后可继续填写六维档案</p>
+        <p class="lg-lead">用学号注册，登录后可继续填写六维档案</p>
         <div class="lg-form" role="form" aria-label="注册">
           <div class="lg-field">
             <label class="lg-label" for="regSid">学号</label>
             <input class="lg-input" id="regSid" name="studentId" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="请输入学号">
-          </div>
-          <div class="lg-field">
-            <label class="lg-label" for="regPhone">手机号</label>
-            <input class="lg-input" id="regPhone" name="phone" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="请输入手机号">
-          </div>
-          <div class="lg-field">
-            <label class="lg-label" for="regCode">短信验证码</label>
-            <div class="lg-code-row">
-              <input class="lg-input" id="regCode" name="code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="请输入 6 位验证码">
-              <button type="button" class="lg-send${sent ? ' sent' : ''}" data-act="register-code">${sent ? '已发送' : '获取验证码'}</button>
-            </div>
           </div>
           <div class="lg-field">
             <label class="lg-label" for="regPwd">设置密码</label>
@@ -135,20 +117,6 @@
           el.setAttribute('aria-checked', consent ? 'true' : 'false');
         } catch (e) { /* noop */ }
         if (consent) setError(el, '');
-        return { render: false };
-      },
-      'register-code'(el, ctx) {
-        const root = getRoot(el);
-        const phone = root ? readVal(root, '#regPhone').trim() : '';
-        if (!/^1[3-9]\d{9}$/.test(phone)) {
-          setError(el, '请先输入正确的 11 位手机号');
-          focusField(root, '#regPhone');
-          return { render: false };
-        }
-        sent = true;
-        try { el.textContent = '已发送'; if (el.classList) el.classList.add('sent'); } catch (e) { /* noop */ }
-        setError(el, '');
-        ctx.toast('验证码已发送（演示环境：输入任意 6 位数字即可）', 'ok');
         return { render: false };
       },
       'register-login'(el, ctx) { ctx.go('login'); return { render: false }; },

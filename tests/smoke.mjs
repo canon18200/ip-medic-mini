@@ -344,7 +344,7 @@ if (state) {
     /* 个人 IP 主页：单页（顶部 → 雷达 → 档案板块 → 作品），不再有标签页 */
     IPM.app.go('profile', '');
     const prof = document.getElementById('stage').innerHTML;
-    const needProf = ['ipg-home', 'hm-hero', '你好，林小满', '开始创作', '六维融合分', '查看完整档案', 'xg-card'];
+    const needProf = ['ipg-home', 'hm-hero', '你好，林小满', '六维融合分', '查看完整档案', 'xg-card'];
     const lack = needProf.filter((k) => !prof.includes(k));
     (!lack.length) ? ok(`IP 主页渲染 OK（${prof.length} 字符，含新 Hero / 深色雷达 / 档案 / 作品）`) : bad('IP 主页缺少：' + lack.join(', '));
     (!prof.includes('你适合做哪一类 IP') && !prof.includes('ipg-upload') && !prof.includes('上传材料') && !prof.includes('prof-upload'))
@@ -584,8 +584,8 @@ if (state) {
     const home2 = document.getElementById('stage').innerHTML;
     (home2.includes('data-act="prof-qr"') && home2.includes('显示 IP 主页二维码'))
       ? ok('IP 主页右上角有二维码按钮') : bad('IP 主页缺少二维码按钮');
-    (home2.includes('hm-appbar') && home2.includes('hm-who') && home2.includes('hm-hero') && home2.includes('hm-art') && !home2.includes('ipg-cols'))
-      ? ok('IP 主页顶部：Appbar（头像 + 名字 / 铃铛 / 设置）→ 浅橙 Hero 卡（你好 + 吉祥物 + 身份标签）') : bad('IP 主页顶部不是新 Appbar + Hero 卡');
+    (home2.includes('hm-appbar') && home2.includes('hm-who') && home2.includes('hm-hero') && !home2.includes('hm-art') && !home2.includes('ipg-cols'))
+      ? ok('IP 主页顶部：Appbar（头像 + 名字 / 铃铛 / 设置）→ 浅橙 Hero 卡（你好 + 身份标签，无人物图）') : bad('IP 主页顶部不是新 Appbar + Hero 卡');
     (home2.includes('hm-works-hd') && home2.includes('xg-card') && home2.indexOf('ipgRadar') < home2.indexOf('hm-works-hd'))
       ? ok('作品区在深色雷达（融合分）下方') : bad('作品区不在雷达下方');
     (() => {
@@ -1163,16 +1163,17 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261217g') && indexHtml10.includes('js/views/login.js?v=20261217g')
-    && indexHtml10.includes('js/views/register.js?v=20261217g') && indexHtml10.includes('content="20261217g"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217g') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261217h') && indexHtml10.includes('js/views/login.js?v=20261217h')
+    && indexHtml10.includes('js/views/register.js?v=20261217h') && indexHtml10.includes('content="20261217h"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217h') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
-group('17. 2026-12-17 注册页（与登录页 v2 同风格 · 学号/手机号/验证码/密码）');
+group('17. 2026-12-17 注册页（与登录页 v2 同风格 · 学号 + 密码，已去掉手机号 / 短信验证码）');
 if (state) {
   const loginJs = fs.readFileSync(path.join(APP, 'js/views/login.js'), 'utf8');
   const loginCss = fs.readFileSync(path.join(APP, 'css/login.css'), 'utf8');
+  const registerJs = fs.readFileSync(path.join(APP, 'js/views/register.js'), 'utf8');
 
   (IPM.views.register && typeof IPM.views.register.render === 'function')
     ? ok('注册页视图已注册（views.register）') : bad('注册页视图未注册');
@@ -1186,23 +1187,28 @@ if (state) {
   location.hash = '#/register';
   IPM.app.render();
   const regHtml = document.getElementById('stage').innerHTML;
-  const regNeeds = ['register-view', '注册新账号', '用学号与手机号注册，登录后可继续填写六维档案',
-    '学号', '手机号', '短信验证码', '设置密码', '确认密码',
-    'regSid', 'regPhone', 'regCode', 'regPwd', 'regPwd2',
-    '获取验证码', '注册并登录', '已有账号，去登录', '先不登录，随便看看',
+  const regNeeds = ['register-view', '注册新账号', '用学号注册，登录后可继续填写六维档案',
+    '学号', '设置密码', '确认密码',
+    'regSid', 'regPwd', 'regPwd2',
+    '注册并登录', '已有账号，去登录', '先不登录，随便看看',
     'data-act="register-consent"', '我已阅读并同意《用户协议》与《隐私政策》',
     'lg-hero-img', 'assets/login-hero.png'];
   const regMiss = regNeeds.filter((x) => !regHtml.includes(x));
   (!regMiss.length)
-    ? ok('登录门内可进入注册页：同款 Hero + 学号/手机号/验证码/设置密码/确认密码 + 注册并登录 + 协议勾选')
+    ? ok('登录门内可进入注册页：同款 Hero + 学号 / 设置密码 / 确认密码 + 注册并登录 + 协议勾选')
     : bad('注册页缺少：' + regMiss.join(', '));
 
-  const regActs = IPM.views.register.actions || {};
-  (['register-submit', 'register-consent', 'register-code', 'register-login', 'register-guest'].every((k) => typeof regActs[k] === 'function'))
-    ? ok('注册页动作齐全：提交 / 协议勾选 / 获取验证码 / 去登录 / 游客进入') : bad('注册页动作缺失');
+  (!/手机号|短信验证码|获取验证码|regPhone|regCode|register-code/.test(regHtml)
+    && !/regPhone|regCode|register-code|手机号|短信验证码/.test(registerJs))
+    ? ok('注册页已去掉手机号与短信验证码（无 regPhone / regCode / register-code / 获取验证码）') : bad('注册页仍含手机号或验证码');
 
-  (/\.lg-code-row\{/.test(loginCss) && /\.lg-send\{/.test(loginCss) && /\.register-view \.lg-body\{/.test(loginCss))
-    ? ok('注册页样式：验证码输入行 + 获取验证码按钮 + 与登录页共用 Hero / 输入 / 胶囊按钮') : bad('注册页样式缺失');
+  const regActs = IPM.views.register.actions || {};
+  (['register-submit', 'register-consent', 'register-login', 'register-guest'].every((k) => typeof regActs[k] === 'function')
+    && regActs['register-code'] === undefined)
+    ? ok('注册页动作齐全：提交 / 协议勾选 / 去登录 / 游客进入（验证码动作已删除）') : bad('注册页动作缺失');
+
+  (/\.register-view \.lg-body\{/.test(loginCss) && regHtml.includes('lg-input') && regHtml.includes('lg-submit'))
+    ? ok('注册页样式：与登录页共用 Hero / 输入 / 胶囊按钮') : bad('注册页样式缺失');
 
   (/document\.body\.classList\.toggle\('login-mode', r\.id === 'login' \|\| r\.id === 'register'\)/
     .test(fs.readFileSync(path.join(APP, 'js/core/registry.js'), 'utf8')))
@@ -1236,10 +1242,10 @@ if (state) {
     ? ok('Appbar sticky 吸顶（滚动时保留）') : bad('Appbar 未设为 sticky');
 
   (homeV2.includes('hm-hero') && homeV2.includes('你好，林小满')
-    && homeV2.includes('把做过的事，写成可复用的 IP 资产。') && homeV2.includes('assets/home-hero.png')
-    && homeV2.includes('hm-cta') && homeV2.includes('data-view="evidence-input"')
-    && fs.existsSync(path.join(APP, 'assets/home-hero.png')))
-    ? ok('浅橙 Hero 卡：你好，林小满 + 标语 + 吉祥物 + 「＋ 开始创作」（→ 证据输入）') : bad('Hero 卡缺失');
+    && homeV2.includes('把做过的事，写成可复用的 IP 资产。')
+    && !homeV2.includes('hm-art') && !homeV2.includes('hm-cta') && !homeV2.includes('开始创作')
+    && !homeV2.includes('home-hero.png'))
+    ? ok('浅橙 Hero 卡：你好，林小满 + 标语（已按要求删除右上人物图与「开始创作」按钮）') : bad('Hero 卡缺失或仍含人物图 / 开始创作');
 
   (homeV2.includes('hm-chip brand">学生') && homeV2.includes('创意设计学院 · 数字媒体技术 · 2024 级')
     && homeV2.includes('>绵阳<'))
@@ -1425,6 +1431,25 @@ if (state) {
   state.ui.colCat = keepCat || 'all';
   IPM.store.save();
   filterOk ? ok('分类 tab 过滤生效：技能 → 技能类热门 IP + 「技能 · 设计」同方向') : bad('分类 tab 过滤未生效');
+}
+
+/* -------------------------------------------------- 第十五轮（2026-12-17）· 反馈修订 */
+group('22. 2026-12-17 反馈修订：注册去手机号 / 首页左右间距 / 删除人物图与开始创作');
+if (state) {
+  const profCss22 = fs.readFileSync(path.join(APP, 'css/views/profile.css'), 'utf8');
+  const themeCss22 = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+  IPM.app.go('profile', '');
+  const h22 = document.getElementById('stage').innerHTML;
+
+  (/\.view\.ipg-wrap\{ padding:var\(--sp-3\) var\(--sp-3\) calc\(var\(--sp-6\) \+ env\(safe-area-inset-bottom,0px\)\); \}/.test(profCss22))
+    ? ok('个人 IP 页恢复左右 12px 间距（.view.ipg-wrap 恢复 --sp-3 内边距）') : bad('个人 IP 页仍无左右间距');
+
+  (!h22.includes('hm-art') && !h22.includes('hm-cta') && !h22.includes('assets/home-hero.png') && !h22.includes('开始创作'))
+    ? ok('个人 IP 页 Hero：已删除右上人物图与「开始创作」按钮') : bad('个人 IP 页仍有人物图或开始创作按钮');
+
+  (!/\.ipg-home \.hm-art\{/.test(themeCss22) && !/\.ipg-home \.hm-cta\{/.test(themeCss22)
+    && /\.ipg-home \.hm-hero-copy\{ position:relative; z-index:1; \}/.test(themeCss22))
+    ? ok('Hero 样式同步：hm-art / hm-cta 规则移除，文案区不再限宽 62%') : bad('Hero 样式未同步清理');
 }
 
 /* ------------------------------------------------------------------ 汇总 */

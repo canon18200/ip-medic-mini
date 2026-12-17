@@ -4,6 +4,8 @@
    ========================================================================== */
 
 .ipg-wrap{ padding:0; }
+/* 2026-12-17：首页 .view.ipg-wrap 恢复左右 12px 间距（此前被上面的 padding:0 清零，卡片贴边） */
+.view.ipg-wrap{ padding:var(--sp-3) var(--sp-3) calc(var(--sp-6) + env(safe-area-inset-bottom,0px)); }
 .ipg{
   --g-bg:#FFFFFF; --g-card:#F7F8FA; --g-card-2:#F2F3F5;
   --g-line:#EEF0F3; --g-line-soft:#F5F6F8;

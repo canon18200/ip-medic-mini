@@ -440,8 +440,6 @@
             <h1 class="hm-hi">你好，${U.esc(p.name || '')}</h1>
             <p class="hm-slogan">把做过的事，写成可复用的 IP 资产。</p>
           </div>
-          <img class="hm-art" src="assets/home-hero.png" alt="IP 角色" width="168" height="150">
-          <button type="button" class="hm-cta" data-act="go" data-view="evidence-input">${ico24('plus', 20)}<span>开始创作</span></button>
           <div class="hm-meta">${chips}</div>
           <div class="hm-stats">${stat(Number(p.fans) || 0, '粉丝')}${stat(Number(p.likes) || 0, '点赞')}${stat(worksCount, '作品')}</div>
         </section>

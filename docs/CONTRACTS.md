@@ -362,3 +362,14 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 新动作 | `col-cat`（data-cat：all 或分类 id）→ state.ui.colCat |
 | 样式 | `.cmp` 块在 theme.css 末段；`.view.cmp{grid-template-columns:minmax(0,1fr)}` |
 | 构建号 | 20261217g |
+
+
+### 9.14 反馈修订契约（2026-12-17）
+
+| 契约 | 说明 |
+|---|---|
+| 注册字段 | 学号 #regSid / 设置密码 #regPwd / 确认密码 #regPwd2；无 regPhone / regCode / register-code / 获取验证码 |
+| 注册校验 | 学号必填 → 密码必填 → ≥6 位 → 两次一致 → 同意协议 |
+| 个人 IP 间距 | `.view.ipg-wrap{padding:var(--sp-3) var(--sp-3) calc(var(--sp-6)+env(safe-area-inset-bottom,0px))}` |
+| Hero | 无 `.hm-art`（人物图）/ `.hm-cta`（开始创作）；`.hm-hero-copy` 不限宽；hm-chip padding 0 8px |
+| 构建号 | 20261217h |

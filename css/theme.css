@@ -638,16 +638,11 @@ input[type=range].range::-moz-range-thumb{ background:#fff; border-color:var(--a
 .ipg-home .hm-hero{ position:relative; border-radius:22px; padding:18px 18px 14px; margin-bottom:12px; overflow:hidden;
   background:linear-gradient(125deg,#FFE7D8 0%,#FFF3E9 62%,#FFF8F2 100%);
   box-shadow:var(--sh-1); color:#2A1B12; }
-.ipg-home .hm-hero-copy{ position:relative; z-index:1; max-width:62%; }
+.ipg-home .hm-hero-copy{ position:relative; z-index:1; }
 .ipg-home .hm-hi{ margin:0; font-size:26px; font-weight:800; letter-spacing:.2px; line-height:1.3; color:#2A1B12; }
 .ipg-home .hm-slogan{ margin:8px 0 0; font-size:13.5px; line-height:1.55; color:#7A5540; }
-.ipg-home .hm-art{ position:absolute; right:-6px; top:4px; width:168px; height:150px; object-fit:cover; pointer-events:none; }
-.ipg-home .hm-cta{ position:relative; z-index:1; display:inline-flex; align-items:center; justify-content:center; gap:6px;
-  width:64%; height:46px; margin-top:14px; border:0; border-radius:999px; background:var(--accent); color:#fff;
-  font-size:15px; font-weight:700; box-shadow:0 8px 16px rgba(243,112,33,.26); cursor:pointer; }
-.ipg-home .hm-cta .hm-svg{ fill:currentColor; stroke:none; }
 .ipg-home .hm-meta{ position:relative; z-index:1; display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
-.ipg-home .hm-chip{ display:inline-flex; align-items:center; height:26px; padding:0 11px; border-radius:999px; font-size:12px; font-weight:600; background:rgba(255,255,255,.72); color:#7A5540; white-space:nowrap; }
+.ipg-home .hm-chip{ display:inline-flex; align-items:center; height:26px; padding:0 8px; border-radius:999px; font-size:12px; font-weight:600; background:rgba(255,255,255,.72); color:#7A5540; white-space:nowrap; }
 .ipg-home .hm-chip.brand{ background:var(--accent); color:#fff; }
 .ipg-home .hm-stats{ position:relative; display:grid; grid-template-columns:repeat(3,1fr); text-align:center; margin-top:14px; padding-top:12px; border-top:1px solid rgba(243,112,33,.18); }
 .ipg-home .hm-stat b{ display:block; font-size:21px; font-weight:800; line-height:1.2; color:#1D2129; }
