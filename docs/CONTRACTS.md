@@ -321,3 +321,16 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 颜色 | 深色雷达 #1A1A1A→#0B0B0B，三条线 #F37021 / #59C9FF / #70F3CE |
 | 数据 | Hero 三项 = fans / likes / evidence 数；档案卡 = q1 / q2 |
 | 构建号 | 20261217d |
+
+
+### 9.11 证据库 v2 契约（2026-12-17）
+
+| 契约 | 说明 |
+|---|---|
+| 范围 | `body.evp-mode`（sixdim-form / evidence-input / evidence）；`subnav` 隐藏，页内 `.evp-top` sticky 页头 + `.evp-tab` 三 tab |
+| 六维测量表 | `.evp-prog`（已填 n/6 + 6 段 bar）→ 6 张 `.sdf-sec`（`.sdf-state` 已填/未填）→ `.evp-sticky .evp-mainbtn[data-act=sdf-save]` |
+| 证据输入 | evpTop（`.evp-count` n/8）→ `#evInput` 快速录入（`#evDrop` 上传 / 拖入文件，`ev-compose-save` 提交入柜）→ `#evFeat` 代表作（feat-cancel / feat-pick）→ `#evOne` → `.evp-sticky` ev-submit-all |
+| 证据柜 | evpTop + `.evp-searchbtn`（evp-search）→ `.evp-filtercard`（evp-dims / evp-stats / ev-search）→ `.evp-listhead` → `.xg-grid` → `#evFeat` |
+| 新动作 | evp-back（回上一页，兜底 profile）· evp-search（聚焦 #evQ）· feat-pick（弹层选代表作，复用 feat-toggle） |
+| 样式 | `.evp` 块在 theme.css 末段；`body.evp-mode .more-fab{display:none}`；`.ev-view .xg-cover{aspect-ratio:4/3}` |
+| 构建号 | 20261217e |

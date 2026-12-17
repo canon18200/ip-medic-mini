@@ -260,6 +260,8 @@
     if (typeof document !== 'undefined' && document.body) {
       document.body.classList.toggle('onb-mode', r.id === 'onboarding');
       document.body.classList.toggle('login-mode', r.id === 'login' || r.id === 'register');
+      /* 2026-12-17 证据库三页：改用页内页头（‹ 返回 + 标题 + 右侧动作）＋ 三 tab */
+      document.body.classList.toggle('evp-mode', r.id === 'sixdim-form' || r.id === 'evidence-input' || r.id === 'evidence');
     }
     const prev = app.current;
     app.current = { id: r.id, param: r.param };

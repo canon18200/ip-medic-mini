@@ -64,6 +64,26 @@
     }).join('');
   }
 
+  /* 2026-12-17 证据库三页共用页头：‹ 返回 + 标题 + 右侧动作 + 三 tab
+     （放在页内并 sticky，顺序与参考图一致：标题栏在上，三 tab 在下） */
+  const EVP_TABS = [['sixdim-form', '六维测量表'], ['evidence-input', '证据输入'], ['evidence', '证据柜']];
+  function evpTop(title, rightHtml) {
+    const cur = (IPM.app && IPM.app.current && IPM.app.current.id) || '';
+    return `<header class="evp-top">
+      <div class="evp-bar">
+        <button type="button" class="evp-back" data-act="evp-back" aria-label="返回上一页" title="返回">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg>
+        </button>
+        <h1 class="evp-title">${U.esc(title)}</h1>
+        <div class="evp-right">${rightHtml || ''}</div>
+      </div>
+      <nav class="evp-tabs" aria-label="证据库页面切换">
+        ${EVP_TABS.map(([id, label]) => `<a class="evp-tab${id === cur ? ' on' : ''}" href="#/${id}" data-act="go" data-view="${id}">${label}</a>`).join('')}
+      </nav>
+    </header>`;
+  }
+  IPM.evpTop = evpTop;
+
   function renderForm(state, opts) {
     opts = opts || {};
     const f = data(state);
@@ -77,33 +97,38 @@
     if (!f.career.trim()) missing.push('职业目标');
     if (!f.goal.trim()) missing.push('人生目标');
 
-    return `<section class="card sdf">
-      <div class="card-hd">
-        <h3>${ui.titleIc('IP 六维雷达测量表')}IP 六维雷达测量表</h3>
-        <span class="hint">6 个模块 · 已填 ${6 - missing.length}/6</span>
-      </div>
-      <div class="card-bd">
-        <div class="sdf-lead">六个模块都填完，才会生成你的六维雷达；没填的模块不猜、不默认。</div>
+    const done = {
+      avatar: !!f.avatarName,
+      interest: !!f.interests.trim(),
+      skill: !!f.skills.trim(),
+      mbti: MBTI.every((m) => f.mbti[m.id]),
+      resource: !!f.resources.trim(),
+      goal: !!(f.career.trim() && f.goal.trim())
+    };
+    const filledN = Object.values(done).filter(Boolean).length;
+    const st = (k) => `<span class="sdf-state${done[k] ? ' on' : ''}">${done[k] ? '已填' : '未填'}</span>`;
 
+    const sections = `
         <!-- ① IP 形象 -->
-        <div class="sdf-sec ${f.avatarName ? 'ok' : ''}" id="sdfAvatar">
-          <div class="sdf-h"><b>① IP 形象</b><span class="tiny dim">上传你社交账号的个人首页截图（小红书 / 抖音 / B 站 / 视频号都行）</span></div>
+        <section class="sdf-sec ${done.avatar ? 'ok' : ''}" id="sdfAvatar">
+          <div class="sdf-h"><b>① IP 形象</b>${st('avatar')}</div>
           <div class="sdf-up">
-            <label class="dv-pick" for="sdfFile">📎 选择图片 / 截图</label>
+            <label class="dv-pick sdf-pick" for="sdfFile">选择图片 / 截图</label>
             <input type="file" id="sdfFile" accept="image/*" hidden>
-            <span class="tiny ${f.avatarName ? '' : 'warn'}">${f.avatarName ? '已上传：' + U.esc(f.avatarName) : '还没上传（必填）'}</span>
           </div>
-        </div>
+          <div class="sdf-ex"><span class="sdf-ex-ic" aria-hidden="true">🖼</span><span>${f.avatarName ? '已上传：' + U.esc(f.avatarName) : '示例：社交账号个人首页截图'}</span></div>
+        </section>
 
         <!-- ② 兴趣 -->
-        <div class="sdf-sec ${f.interests.trim() ? 'ok' : ''}">
-          <div class="sdf-h"><b>② 兴趣</b><span class="tiny dim">写 2–3 个你真心会花时间的兴趣</span></div>
+        <section class="sdf-sec ${done.interest ? 'ok' : ''}">
+          <div class="sdf-h"><b>② 兴趣</b>${st('interest')}</div>
           ${ui.textarea({ act: 'sdf-interest', rows: 2, value: f.interests, placeholder: '例：非遗纹样、城市扫街摄影、篮球' })}
-        </div>
+          <div class="sdf-hint">用顿号分隔，写具体的</div>
+        </section>
 
         <!-- ③ 技能 -->
-        <div class="sdf-sec ${f.skills.trim() ? 'ok' : ''}">
-          <div class="sdf-h"><b>③ 技能</b><span class="tiny dim">写 2–3 个你最擅长的技能（能交付、能举证）</span></div>
+        <section class="sdf-sec ${done.skill ? 'ok' : ''}">
+          <div class="sdf-h"><b>③ 技能</b>${st('skill')}</div>
           ${ui.textarea({ act: 'sdf-skill', rows: 2, value: f.skills, placeholder: '例：纹样再设计、短视频拍摄剪辑、AI 出图工作流' })}
           <div class="sdf-up">
             <button class="btn ghost" data-act="sdf-skill-upload">📎 上传技能作品 / 文件</button>
@@ -111,12 +136,12 @@
               accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.zip,.mp4,.mov">
             <span class="tiny dim">${(() => { const n = (state.evidence || []).filter((e) => e.module === 'sixdim' && e.dim === 'ability' && e.kind === '作品材料').length; return n ? ('已上传 ' + n + ' 份，已同步到证据柜（待核）') : '上传作品/文件，同步存入证据柜（待核）'; })()}</span>
           </div>
-        </div>
+        </section>
 
         <!-- ④ 人格 -->
-        <div class="sdf-sec ${MBTI.every((m) => f.mbti[m.id]) ? 'ok' : ''}">
-          <div class="sdf-h"><b>④ 人格（${MBTI.length} 道 MBTI）</b>
-            <span class="tiny dim">四个维度各 3 道，凭第一反应选；每个维度选得多的那个字母算数 · <a href="https://zhuanlan.zhihu.com/p/1911961592146396791" target="_blank" rel="noopener">参考阅读</a></span></div>
+        <section class="sdf-sec ${done.mbti ? 'ok' : ''}">
+          <div class="sdf-h"><b>④ 人格（${MBTI.length} 道 MBTI）</b>${st('mbti')}</div>
+          <div class="tiny dim sdf-tip">四个维度各 3 道，凭第一反应选；每个维度选得多的那个字母算数 · <a href="https://zhuanlan.zhihu.com/p/1911961592146396791" target="_blank" rel="noopener">参考阅读</a></div>
           <div class="sdf-mbti">
             ${MBTI.map((m) => `<div class="sdf-q" data-q="${m.id}">
               <div class="sdf-q-t">${U.esc(m.q)}</div>
@@ -127,25 +152,49 @@
             </div>`).join('')}
           </div>
           ${mbtiDone(f) && type.length === 4 ? `<div class="sdf-type">你的类型：<b>${U.esc(type)}</b></div>` : ''}
-        </div>
+        </section>
 
         <!-- ⑤ 资源 -->
-        <div class="sdf-sec ${f.resources.trim() ? 'ok' : ''}">
-          <div class="sdf-h"><b>⑤ 资源</b><span class="tiny dim">你拥有的设备、企业 / 机构关系、人脉（写具体的，不写「很多」）</span></div>
+        <section class="sdf-sec ${done.resource ? 'ok' : ''}">
+          <div class="sdf-h"><b>⑤ 资源</b>${st('resource')}</div>
+          <div class="tiny dim sdf-tip">你拥有的设备、企业 / 机构关系、人脉（写具体的，不写「很多」）</div>
           ${ui.textarea({ act: 'sdf-resource', rows: 2, value: f.resources, placeholder: '例：相机 1 台、剪映会员；能联系 2 家非遗工坊、1 个学院学生会；导师可介绍文旅局' })}
-        </div>
+        </section>
 
         <!-- ⑥ 目标（拆成两个输入框） -->
-        <div class="sdf-sec ${f.career.trim() && f.goal.trim() ? 'ok' : ''}">
-          <div class="sdf-h"><b>⑥ 目标</b><span class="tiny dim">职业目标、人生目标各写一句</span></div>
+        <section class="sdf-sec ${done.goal ? 'ok' : ''}">
+          <div class="sdf-h"><b>⑥ 目标</b>${st('goal')}</div>
           <div class="field"><span class="label">职业目标<small>毕业后 1–3 年想靠什么站稳</small></span>
             ${ui.textarea({ act: 'sdf-career', rows: 2, value: f.career, placeholder: '例：毕业前成为本地非遗商家的御用内容供应商，月接 3 单' })}
           </div>
           <div class="field mt2"><span class="label">人生目标<small>更长期想成为什么样的人 / 留下什么</small></span>
             ${ui.textarea({ act: 'sdf-goal', rows: 2, value: f.goal, placeholder: '例：让绵州的老手艺被更多年轻人看见，并带出 10 个学徒' })}
           </div>
-        </div>
+        </section>`;
 
+    if (opts.page) {
+      /* 证据库 · 六维测量表（2026-12-17 参考图版式） */
+      return `<div class="view evp evp-sdf">
+        ${evpTop('六维测量表', '<button type="button" class="evp-act" data-act="sdf-save">保存</button>')}
+        <section class="evp-prog" aria-label="六维测量表填写进度">
+          <div class="evp-prog-top"><b>已填 ${filledN} / 6</b><span>未填 ${6 - filledN} 项</span></div>
+          <div class="evp-prog-bars">${[1, 2, 3, 4, 5, 6].map((i) => `<i class="${i <= filledN ? 'on' : ''}"></i>`).join('')}</div>
+        </section>
+        <div class="sdf-lead">六个模块都填完，才会生成你的六维雷达；没填的模块不猜、不默认。</div>
+        <div class="sdf-cards">${sections}</div>
+        <div class="evp-sticky"><button type="button" class="evp-mainbtn" data-act="sdf-save">保存六维测量表</button></div>
+        <div class="evp-footnote">${missing.length ? '还差：' + U.esc(missing.join('、')) : '六个模块已填完'}</div>
+      </div>`;
+    }
+
+    return `<section class="card sdf">
+      <div class="card-hd">
+        <h3>${ui.titleIc('IP 六维雷达测量表')}IP 六维雷达测量表</h3>
+        <span class="hint">6 个模块 · 已填 ${6 - missing.length}/6</span>
+      </div>
+      <div class="card-bd">
+        <div class="sdf-lead">六个模块都填完，才会生成你的六维雷达；没填的模块不猜、不默认。</div>
+        ${sections}
         <div class="sdf-foot">
           <span class="sdf-miss">${missing.length ? '还差：' + missing.join('、') : '六个模块已填完'}</span>
           <span class="grow"></span>
@@ -164,7 +213,8 @@
     short: '六维测量',
     icon: '测',
     render(state) {
-      return `<div class="view">${renderForm(state)}</div>`;
+      /* page: true → 证据库版式（页头 + 分段进度 + 独立卡片 + 底部橙色保存）；onboarding 仍用旧版内嵌表 */
+      return renderForm(state, { page: true });
     },
     mount(el) {
       const input = document.getElementById('sdfFile');
@@ -237,6 +287,11 @@
  IPM.sixdimForm.data(ctx.state).goal = el.value; IPM.store.save(); return { render: false }; }
     },
     actions: {
+      'evp-back'(el, ctx) {
+        try { if (typeof history !== 'undefined' && history.length > 1) { history.back(); return { render: false }; } } catch (e) { /* noop */ }
+        ctx.go('profile');
+        return { render: false };
+      },
       'sdf-skill-upload'() {
         const input = document.getElementById('sdfSkillFile');
         if (input) input.click();

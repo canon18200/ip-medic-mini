@@ -142,10 +142,9 @@
   }
 
   function filterChips(state) {
-    const all = (state.evidence || []).length;
-    const countDim = (id) => (state.evidence || []).filter((e) => e.dim === id).length;
-    const list = [chip('ev-fdim', 'all', '全部维度', EVF.dim === 'all', all)];
-    dims().forEach((d) => list.push(chip('ev-fdim', d.id, (d.no ? d.no + ' ' : '') + d.name, EVF.dim === d.id, countDim(d.id))));
+    /* 2026-12-17 参考图：维度行只写「全部 / IP 形象 / 兴趣 / …」，不带编号与计数 */
+    const list = [chip('ev-fdim', 'all', '全部', EVF.dim === 'all', null)];
+    dims().forEach((d) => list.push(chip('ev-fdim', d.id, d.name, EVF.dim === d.id, null)));
     return list.join('');
   }
   function chip(act, v, label, on, n) {
@@ -245,10 +244,24 @@
      ③ 压成一句话（≤25 字，公式见提示）
      ④ 三项自检：能复述 / 能举证 / 有人愿意给
      ============================================================ */
+  /* 2026-12-17：我的「1」· 填写页 的「8 / 8」进度（五问 5 + 他证 1 + 一句话 1 + 三项自检 1 = 8 项） */
+  function oneProgress(p) {
+    p = p || {};
+    let n = 0;
+    try { n = IPM.data.profile.oneStats(p).filled; } catch (e) { n = 0; }
+    const ty = String(p.testimonyText || '').trim()
+      || (p.testimony || []).map((x) => (x && x.text) || '').filter(Boolean).join('；').trim();
+    if (ty) n += 1;
+    if (String(p.sentence || '').trim()) n += 1;
+    try { if (IPM.data.profile.selfChecks(p).every((c) => c.ok)) n += 1; } catch (e) { /* noop */ }
+    return { done: Math.min(8, n), total: 8 };
+  }
+
   function oneBoard(state) {
     const P = IPM.data.profile;
     const p = state.profile || P.seed();
     const st = P.oneStats(p);
+    const prog = oneProgress(p);
     const checks = P.selfChecks(p);
     const sentence = String(p.sentence || '');
     const ty = p.testimony || [];
@@ -268,8 +281,8 @@
 
     return `<section class="card ev-one" id="evOne">
       <div class="card-hd">
-        <h3>${ui.titleIc('证据输入 填写页')}我的「1」· 填写页</h3>
-        <span class="hint">${U.esc(p.name || '未署名')} · ${U.esc(p.college || '未填学院')} · ${U.day()}</span>
+        <h3>我的「1」· 填写页</h3>
+        <span class="hint">${prog.done} / ${prog.total}</span>
       </div>
       <div class="card-bd">
         <div class="ev-one-lead">
@@ -364,38 +377,47 @@
     const max = (PP && PP.FEATURED_MAX) || 3;
     const cur = PP ? PP.featuredIds(state) : [];
     const isDefault = PP && PP.featuredIsDefault ? PP.featuredIsDefault(state) : false;
-    const rows = evList(state).map((rec) => {
-      const on = cur.indexOf(rec.id) >= 0;
+    const all = evList(state);
+    const rows = cur.map((id) => {
+      const rec = all.find((r) => r.id === id);
+      if (!rec) return '';
       const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
-      return `<div class="feat-row${on ? ' on' : ''}">
+      return `<div class="feat-row on">
+        <span class="feat-star" aria-hidden="true">★</span>
         <span class="feat-row-tx"><b>${U.esc(rec.name || '未命名作品')}</b>
           <i>#${U.esc(String(seq))} · ${U.esc(dimName(rec.dim))} · ${U.esc(rec.status || '待核')}</i></span>
-        ${ui.btn({ label: on ? '取消代表作' : '设为代表作', act: 'feat-toggle', cls: on ? 'ghost' : 'green', data: `data-id="${U.esc(rec.id)}"` })}
+        <button type="button" class="feat-cancel" data-act="feat-toggle" data-id="${U.esc(rec.id)}">取消</button>
       </div>`;
     }).join('');
-    return ui.card({
-      title: '代表作设置',
-      hint: cur.length + ' / ' + max,
-      body: `<div class="feat-block">
-        <div class="feat-count">已选 <b>${cur.length}</b> / ${max} 个；代表作会在 IP 主页与证据柜的作品卡片右上角显示红色徽标。
-          ${isDefault ? '现在是<b>默认</b>：取作品区的前 3 件。点下面任意一行的按钮，就改成你自己选的。' : ''}</div>
-        ${rows || ui.empty('证据柜还没有作品', '先在上方录入或上传，再回来设置代表作')}
-      </div>`
-    });
+    return `<section class="card ev-feat" id="evFeat">
+      <div class="card-hd">
+        <h3>代表作设置</h3>
+        <span class="hint">${cur.length} / ${max}</span>
+      </div>
+      <div class="card-bd ev-feat-bd">
+        ${rows || '<div class="tiny dim">还没有代表作：点下面的「设为代表作」，从证据里选。</div>'}
+        <button type="button" class="feat-pick" data-act="feat-pick">
+          <span class="feat-plus" aria-hidden="true">＋</span>
+          <span class="feat-pick-tx"><b>设为代表作</b><i>从证据里选，最多 3 个</i></span>
+          <span class="feat-more" aria-hidden="true">···</span>
+        </button>
+        ${isDefault ? '<div class="tiny dim feat-default">现在是默认：取作品区的前 3 件。点「设为代表作」可自己选。</div>' : ''}
+      </div>
+    </section>`;
   }
 
   function composerBlock() {
-    return `<section class="ev-input" id="evInput">
+    /* 2026-12-17 参考图：快速录入（标题 + 右「入柜即待核」）+ 引导行 + 橙色虚线上传框 + 通栏橙「提交入柜」 */
+    return `<section class="ev-input ev-compose" id="evInput">
   <div class="ev-input-hd">
-    <b>${ui.titleIc('录入你的代表作')}录入你的代表作</b>
+    <b>快速录入</b>
+    <span class="ev-input-hint">入柜即待核</span>
   </div>
+  <div class="ev-input-lead"><img class="ev-lead-av" src="assets/avatar-linxiaoman.svg" alt=""><span>写一句 / 粘一段 / 拖入文件，都会进证据柜</span></div>
   <textarea class="textarea ev-input-ta" id="evText" data-act="ev-compose-input"
-    rows="3" placeholder="例：10 月给掐丝珐琅工坊做了 12 套纹样再设计，主理人当场选了 4 套打样"></textarea>
-  <div class="ev-input-bar">
-    <button class="btn" data-act="ev-pick-file">📎 上传文件</button>
-    <span class="grow"></span>
-    <button class="btn green" data-act="ev-compose-save">记入证据柜</button>
-  </div>
+    rows="3" placeholder="例：10 月给掐丝珐琅工坊做了 12 套纹样再设计"></textarea>
+  <button type="button" class="ev-drop" id="evDrop" data-act="ev-pick-file">上传 / 拖入文件</button>
+  <button type="button" class="ev-compose-btn" data-act="ev-compose-save">提交入柜</button>
   <input type="file" id="evFile" multiple hidden
     accept="image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.md,.zip,.mp4,.mov">
 </section>`;
@@ -527,25 +549,26 @@
       const now = chainNow(state);
       const head = now.ev && now.ev.ok ? IPM.hash.short(now.ev.head || '', 10) : '';
 
-      /* 证据柜页：每条证据一张小红书卡片（与 IP 主页「作品 · 来自证据柜」完全一致） */
-      return `<div class="view ev-view">
-        ${ui.card({
-        body: `
-            <div class="pill-row ev-filters">${filterChips(state)}</div>
-            <div class="pill-row ev-filters">
-              ${STATUS_OPTS.map((s) => chip('ev-fstatus', s, STATUS_LABEL[s], EVF.status === s, s === 'all' ? list.length : (stats[s] || 0))).join('')}
-            </div>
-            <div class="ev-search">
-              ${ui.input({ act: 'ev-q', value: EVF.q, placeholder: '搜索 EV-ID / 名称 / 要求 / 采集人' })}
-              ${ui.btn({ label: '重置', act: 'ev-freset', cls: 'ghost' })}
-            </div>
-            <div class="tiny dim ev-card-tip">点任意一张卡片进作品详情页：看完整内容、哈希链与操作流水，并在那里核验 / 更正 / 作废。</div>
-            ${shownHtml(state, shown)}
-          `
-      })}
+      const searchBtn = `<button type="button" class="evp-searchbtn" data-act="evp-search" aria-label="搜索证据" title="搜索">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      </button>`;
 
+      /* 证据柜页（2026-12-17 参考图）：页头 + 筛选卡 + 「证据 N 条 / 已核 · 待核」+ 双列作品卡 + 代表作设置 */
+      return `<div class="view evp ev-view">
+        ${IPM.evpTop('证据柜', searchBtn)}
+        <section class="evp-filtercard">
+          <div class="pill-row ev-filters evp-dims">${filterChips(state)}</div>
+          <div class="pill-row ev-filters evp-stats">
+            ${STATUS_OPTS.map((s) => chip('ev-fstatus', s, s === 'all' ? '全部' : s, EVF.status === s, s === 'all' ? list.length : (stats[s] || 0))).join('')}
+          </div>
+          <div class="ev-search">
+            ${ui.input({ act: 'ev-q', value: EVF.q, placeholder: '搜索 EV-ID / 名称 / 要求 / 采集人', data: 'id="evQ" autocomplete="off"' })}
+            <button type="button" class="evp-reset" data-act="ev-freset">重置</button>
+          </div>
+        </section>
+        <div class="evp-listhead"><h2>证据 <b>${list.length}</b> 条</h2><span>已核 ${stats['已核'] || 0} · 待核 ${stats['待核'] || 0}</span></div>
+        ${shownHtml(state, shown)}
         ${featuredBlock(state)}
-
       </div>`;
     },
     mount(el) {
@@ -950,6 +973,39 @@
         st.featured = list;
         IPM.store.save();
         ui.toast('已设为代表作（' + list.length + ' / ' + max + '）', 'ok');
+        try { if (ctx && typeof ctx.closeSheet === 'function') ctx.closeSheet(); } catch (e) { /* noop */ }
+      },
+      'feat-pick'(el, ctx) {
+        /* 2026-12-17：「＋ 设为代表作」打开选择弹层，列出全部证据（点一行 = feat-toggle） */
+        const st = ctx.state;
+        const PP = IPM.profilePage;
+        const cur = PP ? PP.featuredIds(st) : [];
+        const rows = evList(st).map((rec) => {
+          const on = cur.indexOf(rec.id) >= 0;
+          const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
+          return `<button type="button" class="feat-opt${on ? ' on' : ''}" data-act="feat-toggle" data-id="${U.esc(rec.id)}">
+            <span class="feat-opt-star" aria-hidden="true">${on ? '★' : '☆'}</span>
+            <span class="feat-opt-tx"><b>${U.esc(rec.name || '未命名作品')}</b><i>#${U.esc(String(seq))} · ${U.esc(dimName(rec.dim))} · ${U.esc(rec.status || '待核')}</i></span>
+            <span class="feat-opt-act">${on ? '取消' : '设为'}</span>
+          </button>`;
+        }).join('');
+        ui.sheet({
+          title: '设为代表作（最多 ' + ((PP && PP.FEATURED_MAX) || 3) + ' 个）',
+          body: `<div class="stack tight">${rows || ui.empty('证据柜还没有作品', '先在上方录入或上传，再回来设置代表作')}</div>`
+        });
+        return { render: false };
+      },
+      'evp-search'() {
+        try {
+          const i = document.getElementById('evQ');
+          if (i) { if (i.scrollIntoView) i.scrollIntoView({ block: 'center' }); i.focus(); }
+        } catch (e) { /* noop */ }
+        return { render: false };
+      },
+      'evp-back'(el, ctx) {
+        try { if (typeof history !== 'undefined' && history.length > 1) { history.back(); return { render: false }; } } catch (e) { /* noop */ }
+        ctx.go('profile');
+        return { render: false };
       },
       'ev-fdim'(el, ctx) { EVF.dim = ctx.data('v') || 'all'; },
       'ev-fstatus'(el, ctx) { EVF.status = ctx.data('v') || 'all'; },
@@ -976,14 +1032,14 @@
     short: '录入',
     icon: '录',
     render(state) {
-      return `<div class="view ev-view">
+      const prog = oneProgress(state.profile || {});
+      return `<div class="view evp ev-view">
+        ${IPM.evpTop('证据输入', `<span class="evp-count">${prog.done} / ${prog.total}</span>`)}
         ${composerBlock()}
         ${featuredBlock(state)}
         ${oneBoard(state)}
-        <div class="ev-submit-row">
-          <button class="btn primary ev-submit-btn" data-act="ev-submit-all">提交</button>
-          <span class="help">把「代表作」与「我的 1」的全部信息一次性记入证据柜（待核，只追加）。</span>
-        </div>
+        <div class="evp-sticky"><button class="btn primary ev-submit-btn evp-mainbtn" data-act="ev-submit-all">提交</button></div>
+        <div class="evp-footnote">提交后记入证据柜（待核，只追加）</div>
       </div>`;
     },
     mount: mountIngest,

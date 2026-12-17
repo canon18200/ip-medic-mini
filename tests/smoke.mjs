@@ -426,8 +426,8 @@ if (state) {
       ? ok('数据库：证据输入 / 证据柜 / 六维测量表 三个同级标签') : bad('六维测量表未与证据柜同级');
     (function(){
       const h = document.getElementById('stage').innerHTML;
-      return h.includes('录入你的代表作') && !/<div class="head"/.test(h);
-    })() ? ok('证据输入页：顶部说明已删，页面直接从「录入你的代表作」开始') : bad('证据输入页顶部未精简');
+      return h.includes('evp-top') && h.includes('快速录入') && !/<div class="head"/.test(h);
+    })() ? ok('证据输入页：页头（‹ 证据输入 / 8 / 8 + 三 tab）后直接是「快速录入」卡') : bad('证据输入页顶部未精简');
     IPM.app.go('sixdim-form', '');
     const sdf = document.getElementById('stage').innerHTML;
     ((['IP 形象', '兴趣', '技能', '人格', '资源', '职业目标', '人生目标'].filter((k) => !sdf.includes(k))).length === 0
@@ -454,12 +454,12 @@ if (state) {
     /* 证据输入页：录入 + 我的「1」 */
     IPM.app.go('evidence-input', '');
     const evPage = document.getElementById('stage').innerHTML;
-    ['ev-input', '录入你的代表作', '上传文件', 'evFile', '我的「1」· 填写页', '提交', 'ev-submit-all'].forEach((k) => {
+    ['ev-input', '快速录入', '上传 / 拖入文件', 'evFile', '我的「1」· 填写页', '提交', 'ev-submit-all'].forEach((k) => {
       if (!evPage.includes(k)) bad('证据输入页缺少：' + k);
     });
-    (evPage.includes('ev-input') && evPage.includes('录入你的代表作') && evPage.includes('上传文件')
+    (evPage.includes('ev-input') && evPage.includes('快速录入') && evPage.includes('上传 / 拖入文件')
       && evPage.includes('我的「1」· 填写页') && evPage.includes('ev-submit-all'))
-      ? ok('证据输入页：录入代表作 + 我的「1」+ 底部提交') : bad('证据输入页不完整');
+      ? ok('证据输入页：快速录入 + 我的「1」+ 底部提交') : bad('证据输入页不完整');
     (!evPage.includes('data-act="ev-voice"') && !evPage.includes('也可以把图片') && !evPage.includes('去完整档案页'))
       ? ok('证据输入页：已删除语音按钮 / 拖拽提示 / 去完整档案页按钮') : bad('证据输入页仍有多余控件');
 
@@ -871,8 +871,9 @@ if (state) {
   /* 8. 「设为代表作」按钮改为绿色底 */
   IPM.app.go('evidence-input', '');
   const evIn = document.getElementById('stage').innerHTML;
-  (/class="btn green"\s+data-act="feat-toggle"/.test(evIn) && /\.btn\.green\{ background:var\(--accent-2\)/.test(themeCss))
-    ? ok('证据输入页「设为代表作」按钮：绿色底（不再是黑色）') : bad('「设为代表作」按钮未改绿底');
+  (/class="feat-cancel"[^>]*data-act="feat-toggle"/.test(evIn) && evIn.includes('feat-pick')
+    && /\.evp \.feat-cancel\{[^}]*background:var\(--accent-soft\); color:var\(--accent\)/.test(themeCss))
+    ? ok('证据输入页「代表作设置」：已选行橙底「取消」+「＋ 设为代表作」行（feat-pick 弹层选）') : bad('代表作设置区未按新设计');
 }
 
 /* -------------------------------------------------- 第六轮（2026-12-12） */
@@ -1026,13 +1027,13 @@ if (state) {
 
   /* 4. 六维测量表：直接从「IP 六维雷达测量表」开始 */
   const hSdf = pageHead('sixdim-form');
-  (!headRe.test(hSdf) && hSdf.includes('IP 六维雷达测量表'))
-    ? ok('六维测量表：顶部说明文字已删，页面直接从「IP 六维雷达测量表」开始') : bad('六维测量表顶部未精简');
+  (!headRe.test(hSdf) && hSdf.includes('evp-title">六维测量表') && hSdf.includes('evp-prog') && hSdf.includes('sdf-sec'))
+    ? ok('六维测量表：新页头（‹ 六维测量表 / 保存 + 三 tab）+ 分段进度卡 + 独立白卡') : bad('六维测量表顶部未精简');
 
-  /* 5. 证据输入页：直接从「录入你的代表作」开始 */
+  /* 5. 证据输入页：新页头后直接是「快速录入」卡 */
   const hEvIn = pageHead('evidence-input');
-  (!headRe.test(hEvIn) && hEvIn.includes('录入你的代表作'))
-    ? ok('证据输入页：顶部说明文字已删，页面直接从「录入你的代表作」开始') : bad('证据输入页顶部未精简');
+  (!headRe.test(hEvIn) && hEvIn.includes('evp-title">证据输入') && hEvIn.includes('快速录入'))
+    ? ok('证据输入页：新页头（‹ 证据输入 / 8 / 8 + 三 tab）后直接是「快速录入」卡') : bad('证据输入页顶部未精简');
 
   /* 6. 证据柜页：直接从「证据链」板块开始，板块内标题与右侧文字已删，选项列表置顶 */
   const hEv = pageHead('evidence');
@@ -1161,9 +1162,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261217d') && indexHtml10.includes('js/views/login.js?v=20261217d')
-    && indexHtml10.includes('js/views/register.js?v=20261217d') && indexHtml10.includes('content="20261217d"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217d') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261217e') && indexHtml10.includes('js/views/login.js?v=20261217e')
+    && indexHtml10.includes('js/views/register.js?v=20261217e') && indexHtml10.includes('content="20261217e"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217e') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
@@ -1275,6 +1276,64 @@ if (state) {
 
   (profJsV2.includes('联系与编号') && profJsV2.includes('archiveGroupsFull'))
     ? ok('原 hero 里的联系方式 / 档案编号已移入「完整档案」弹窗（信息不丢）') : bad('联系方式信息丢失');
+}
+
+/* -------------------------------------------------- 第十二轮（2026-12-17）· 证据库 v2 */
+group('19. 2026-12-17 证据库 v2（六维测量表 / 证据输入 / 证据柜 · 参考图版式）');
+if (state) {
+  const themeEv = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+
+  IPM.app.go('sixdim-form', '');
+  const sdfEv = document.getElementById('stage').innerHTML;
+  (sdfEv.includes('evp-top') && sdfEv.includes('evp-title">六维测量表')
+    && sdfEv.includes('evp-tab on') && (sdfEv.match(/class="evp-tab[ "]/g) || []).length === 3)
+    ? ok('证据库页头：‹ 返回 + 标题 + 右侧动作 + 三 tab（当前 tab 橙胶囊）；默认 subnav 已隐藏') : bad('证据库页头缺失');
+  (/body\.evp-mode \.subnav, body\.evp-mode \.subnav2 \{ display:none !important; \}/.test(themeEv)
+    && /\.evp \.evp-top\{[^}]*position:sticky; top:0/.test(themeEv)
+    && !sdfEv.includes('more-fab'))
+    ? ok('页头 sticky 吸顶；evp-mode 下隐藏旧 subnav 与右下「⋯」浮动钮') : bad('证据库 sticky / 隐藏样式缺失');
+
+  (sdfEv.includes('evp-prog') && sdfEv.includes('已填 ') && sdfEv.includes('未填 ')
+    && (sdfEv.match(/class="evp-prog-bars"/g) || []).length === 1
+    && (sdfEv.match(/class="sdf-sec/g) || []).length === 6
+    && (sdfEv.match(/class="sdf-state/g) || []).length === 6)
+    ? ok('六维测量表：分段进度卡 + 6 个独立模块白卡 + 每卡「已填 / 未填」') : bad('六维测量表 v2 结构缺失');
+
+  (sdfEv.includes('sdf-pick') && sdfEv.includes('选择图片 / 截图') && sdfEv.includes('示例：社交账号个人首页截图')
+    && sdfEv.includes('用顿号分隔，写具体的') && sdfEv.includes('evp-mainbtn') && sdfEv.includes('保存六维测量表'))
+    ? ok('六维测量表：虚线「选择图片 / 截图」+ 示例行 + 顿号提示 + 底部通栏橙「保存六维测量表」') : bad('六维测量表 v2 元素缺失');
+
+  IPM.app.go('evidence-input', '');
+  const inEv = document.getElementById('stage').innerHTML;
+  (inEv.includes('evp-title">证据输入') && inEv.includes('evp-count') && inEv.includes('快速录入')
+    && inEv.includes('入柜即待核') && inEv.includes('写一句 / 粘一段 / 拖入文件，都会进证据柜')
+    && inEv.includes('class="ev-drop"') && inEv.includes('上传 / 拖入文件') && inEv.includes('提交入柜'))
+    ? ok('证据输入：页头 + 8 / 8 + 快速录入（入柜即待核 / 引导行 / 虚线上传框 / 通栏橙提交入柜）') : bad('证据输入 v2 首屏缺失');
+
+  (inEv.includes('ev-feat') && inEv.includes('feat-cancel') && inEv.includes('feat-pick')
+    && inEv.includes('设为代表作') && inEv.includes('从证据里选，最多 3 个')
+    && typeof IPM.views.evidence.actions['feat-pick'] === 'function')
+    ? ok('代表作设置 v2：★ 已选行（取消 pill）+「＋ 设为代表作 ···」→ feat-pick 弹层') : bad('代表作设置 v2 缺失');
+
+  (inEv.includes('evp-mainbtn') && inEv.includes('ev-submit-all') && inEv.includes('提交后记入证据柜（待核，只追加）')
+    && inEv.includes('我的「1」· 填写页') && /evp-count">\d+ \/ 8</.test(inEv) && /class="hint">\d+ \/ 8</.test(inEv))
+    ? ok('证据输入底部：sticky 橙「提交」+ 注脚 + 我的「1」· 填写页 n / 8') : bad('证据输入底部 v2 缺失');
+
+  IPM.app.go('evidence', '');
+  const vEv = document.getElementById('stage').innerHTML;
+  (vEv.includes('evp-title">证据柜') && vEv.includes('evp-searchbtn') && vEv.includes('evp-filtercard')
+    && vEv.includes('evp-dims') && vEv.includes('evp-stats') && vEv.includes('evp-listhead')
+    && vEv.includes('证据 <b>') && vEv.includes('已核 ') && vEv.includes('待核 '))
+    ? ok('证据柜：页头 + 搜索钮 + 筛选卡（维度行 + 状态行 + 搜索 / 重置）+「证据 N 条 · 已核 · 待核」') : bad('证据柜 v2 首屏缺失');
+
+  (vEv.includes('data-v="interest"') && !vEv.includes('全部维度') && !vEv.includes('01 IP 形象')
+    && /class="ev-f on"[^>]*data-v="all"[^>]*>全部</.test(vEv.replace(/\n/g, '')))
+    ? ok('证据柜筛选：维度 chip 改为 全部 / IP 形象 / 兴趣…（去掉编号与计数）') : bad('证据柜筛选 chip 未简化');
+
+  (typeof IPM.views.evidence.actions['evp-search'] === 'function' && typeof IPM.views.evidence.actions['evp-back'] === 'function'
+    && typeof IPM.views['sixdim-form'].actions['evp-back'] === 'function'
+    && /\.ev-view \.xg-cover\{ aspect-ratio:4\/3; \}/.test(themeEv))
+    ? ok('新动作 evp-search / evp-back 已注册；证据柜封面改 4:3 横图') : bad('证据库 v2 动作或封面比例缺失');
 }
 
 /* ------------------------------------------------------------------ 汇总 */
