@@ -334,3 +334,16 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 新动作 | evp-back（回上一页，兜底 profile）· evp-search（聚焦 #evQ）· feat-pick（弹层选代表作，复用 feat-toggle） |
 | 样式 | `.evp` 块在 theme.css 末段；`body.evp-mode .more-fab{display:none}`；`.ev-view .xg-cover{aspect-ratio:4/3}` |
 | 构建号 | 20261217e |
+
+
+### 9.12 IP 体检 v2 契约（2026-12-17）
+
+| 契约 | 说明 |
+|---|---|
+| 范围 | `dims` 视图；body 加 `dim-mode`（隐藏 .subnav / .more-fab） |
+| 页头 | `.dmp-top`（sticky）：`.dmp-title` 「IP 体检」+ `.dmp-tabs` 三 tab（`data-view` dims / decompose-review / plan，active `.on`） |
+| 雷达 | `.dmp-radar` 深色卡：.dmp-num / .dmp-cap / .dmp-chips (.dmp-chip.red) / `.dim-radar-flex` + `.dim-radar-wrap` + radar-rules；aria-label 含「作品融合分 · 当前结论 <status>」 |
+| 详情 | `.dmp-detail` → `.dmp-detail-hd` 六维详情 / 点维度进工作台 → `.dmp-grid` → 6 × `a.dmp-card.t-<status>`（href #/dim/<id>，badge + .dmp-metrics + .dmp-bar i） |
+| 保留 | #/dims 下方 homeDirections（你适合做哪一类 IP）与红线提示 |
+| 样式 | `.dmp` 块在 theme.css 末段；桌面 `.view.dmp` max-width 660 居中、dmp-grid 3 列 |
+| 构建号 | 20261217f |

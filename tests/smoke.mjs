@@ -953,7 +953,8 @@ if (state) {
   IPM.app.go('dims', '');
   const dimsHtml7 = document.getElementById('stage').innerHTML;
   const icN = (dimsHtml7.match(/class="hd-ic"/g) || []).length;
-  (icN >= 2) ? ok(`板块标题已加图标（体检页 ${icN} 个标题图标）`) : bad('板块标题没有图标：' + icN);
+  (icN >= 1 && dimsHtml7.includes('dmp-top') && dimsHtml7.includes('dmp-detail') && dimsHtml7.includes('六维详情'))
+    ? ok(`体检页 v2：IP 体检页头 + 六维详情 2 列卡（其余板块 ${icN} 个标题图标）`) : bad('体检页 v2 结构缺失：' + icN);
 
   /* 2. 标题右侧不再有解释性文字 */
   (!dimsHtml7.includes('点维度进入工作台') && !dimsHtml7.includes('底部 4 个标签页'))
@@ -1162,9 +1163,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261217e') && indexHtml10.includes('js/views/login.js?v=20261217e')
-    && indexHtml10.includes('js/views/register.js?v=20261217e') && indexHtml10.includes('content="20261217e"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217e') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261217f') && indexHtml10.includes('js/views/login.js?v=20261217f')
+    && indexHtml10.includes('js/views/register.js?v=20261217f') && indexHtml10.includes('content="20261217f"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217f') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
@@ -1334,6 +1335,45 @@ if (state) {
     && typeof IPM.views['sixdim-form'].actions['evp-back'] === 'function'
     && /\.ev-view \.xg-cover\{ aspect-ratio:4\/3; \}/.test(themeEv))
     ? ok('新动作 evp-search / evp-back 已注册；证据柜封面改 4:3 横图') : bad('证据库 v2 动作或封面比例缺失');
+}
+
+/* -------------------------------------------------- 第十三轮（2026-12-17）· IP 体检 v2 */
+group('20. 2026-12-17 IP 体检 v2（标题 + 三 tab + 深色雷达 + 六维详情 2 列卡）');
+if (state) {
+  IPM.app.go('dims', '');
+  const dmpHtml = document.getElementById('stage').innerHTML;
+  const themeDmp = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+
+  (dmpHtml.includes('dmp-top') && dmpHtml.includes('dmp-title">IP 体检') && dmpHtml.includes('data-view="decompose-review"')
+    && dmpHtml.includes('data-view="plan"') && (dmpHtml.match(/class="dmp-tab[ "]/g) || []).length === 3
+    && dmpHtml.includes('class="dmp-tab on"'))
+    ? ok('IP 体检页头：标题 + 三 tab（体检 橙胶囊 / 拆解 / 规划）') : bad('IP 体检页头缺失');
+
+  (/body\.dim-mode \.subnav, body\.dim-mode \.subnav2\{ display:none !important; \}/.test(themeDmp)
+    && /\.dmp \.dmp-top\{[^}]*position:sticky; top:0/.test(themeDmp))
+    ? ok('dim-mode 隐藏默认 subnav；IP 体检页头 sticky 吸顶') : bad('dim-mode 样式缺失');
+
+  (dmpHtml.includes('dmp-radar') && dmpHtml.includes('dmp-num') && dmpHtml.includes('六维融合分')
+    && dmpHtml.includes('dmp-chip red">标红') && dmpHtml.includes('黄码') && dmpHtml.includes('已核')
+    && dmpHtml.includes('dim-radar-wrap') && dmpHtml.includes('radar-rules'))
+    ? ok('深色六维雷达卡：大号融合分 + 标红 / 黄码 / 已核 chips + 雷达图 + 三条线图例') : bad('深色雷达卡缺失');
+
+  (/\.dmp \.dmp-radar\{[^}]*background:linear-gradient\(160deg,#1A1A1A 0%,#0B0B0B 100%\)/.test(themeDmp)
+    && themeDmp.includes('.dmp .dmp-radar .chart .s-line.s-quantity{ stroke:#59C9FF; fill:#59C9FF; }')
+    && themeDmp.includes('.dmp .dmp-radar .chart .s-line.s-quality{ stroke:#70F3CE; fill:#70F3CE; }'))
+    ? ok('深色雷达三线配色：橙 / 浅蓝 / 青绿（与首页 v2 一致）') : bad('深色雷达配色缺失');
+
+  (dmpHtml.includes('dmp-detail') && dmpHtml.includes('六维详情') && dmpHtml.includes('点维度进工作台')
+    && dmpHtml.includes('dmp-grid') && (dmpHtml.match(/class="dmp-card t-/g) || []).length === 6
+    && dmpHtml.includes('href="#/dim/visual"'))
+    ? ok('「六维详情」+「点维度进工作台」+ 6 张维度卡（链接 #/dim/<id>）') : bad('六维详情缺失');
+
+  (dmpHtml.includes('dmp-metrics">有效性 ') && dmpHtml.includes('· 数量 ') && dmpHtml.includes('· 质量 ')
+    && dmpHtml.includes('dmp-bar') && dmpHtml.includes('badge red') && dmpHtml.includes('可入画布'))
+    ? ok('维度卡：badge（标红 / 黄码 / 可入画布）+ 有效性·数量·质量 + 进度条') : bad('维度卡内容缺失');
+
+  (dmpHtml.includes('你适合做哪一类 IP') && dmpHtml.includes('dims-dir-i') && dmpHtml.includes('红线'))
+    ? ok('原「你适合做哪一类 IP」方向建议与红线提示保留在下方') : bad('原方向建议 / 红线丢失');
 }
 
 /* ------------------------------------------------------------------ 汇总 */

@@ -23,6 +23,7 @@
   const dotTone = (s) => toneOfStatus(s);
 
   /* ① 首屏：雷达 + 结论徽标 + 充实度 + 标红黄码 + 六维图例 ----------------- */
+  /* 2026-12-17 IP 体检 v2：深色六维雷达卡（与首页 v2 同款：54% + 标红/黄码/已核 + 雷达 + 三条线图例） */
   function homeRadar(state, six, v, tone) {
     const rs = (IPM.engine.metrics && IPM.engine.metrics.radarScores)
       ? IPM.engine.metrics.radarScores(state) : { dims: [], overall: six.completeness };
@@ -37,34 +38,18 @@
         tip: '有效性 ' + m.validity + ' · 数量 ' + m.quantity + ' · 质量 ' + m.quality
       };
     });
-    return `<section class="card dims-radar-card tone-${tone}" aria-label="六维雷达与检测结论">
-      <div class="card-hd">
-        <h3>${ui.titleIc('六维雷达 · 作品融合分')}六维雷达 · 作品融合分</h3>
+    return `<section class="dmp-radar" aria-label="六维雷达 · 作品融合分 · 当前结论 ${U.attr(v.status)}">
+      <div class="dmp-radar-top">
+        <div class="dmp-score"><b class="dmp-num">${rs.overall}<small>%</small></b><span class="dmp-cap">六维融合分</span></div>
+        <div class="dmp-chips">
+          <span class="dmp-chip red">标红 ${six.reds.length}</span>
+          <span class="dmp-chip">黄码 ${six.ambers.length}</span>
+          <span class="dmp-chip">已核 ${six.evidenceCount}</span>
+        </div>
       </div>
-      <div class="card-bd">
-        <div class="dims-badges">
-          ${ui.badge(v.status, tone)}
-          <span class="dims-badge-num">${rs.overall}<small>%</small></span>
-          <span class="dims-badge-l">六维融合分</span>
-          <span class="dims-chip">标红 <b>${six.reds.length}</b></span>
-          <span class="dims-chip">黄码 <b>${six.ambers.length}</b></span>
-          <span class="dims-chip">已核 <b>${six.evidenceCount}</b></span>
-        </div>
-        <div class="dim-radar-flex">
-          <div class="dim-radar-wrap">${ui.radar(items, 250, { label: '六维雷达：蓝线有效性、绿线数量、红线质量' })}</div>
-          ${ui.radarRules()}
-        </div>
-        <div class="dims-legend">
-          ${six.dims.map((x) => `<a class="dims-lg" href="#/dim/${x.dim.id}" title="${U.attr(x.dim.name)}">
-            <span class="dot ${dotTone(x.status)}"></span>
-            <span class="dims-lg-n">${U.esc(shortDim(x.dim.name))}</span>
-            <i class="dims-lg-i">${U.esc((U.dimBrief && U.dimBrief(state, x.dim.id)) || '')}</i>
-            <b>${metricOf(x.dim.id).composite}%</b>
-          </a>`).join('')}
-        </div>
-        <div class="dims-radar-note">
-          点图例进对应模块：显示你最近一次填写的内容，可编辑重填。
-        </div>
+      <div class="dim-radar-flex">
+        <div class="dim-radar-wrap">${ui.radar(items, 280, { label: '六维雷达：橙线有效性、浅蓝线数量、青绿线质量' })}</div>
+        ${ui.radarRules()}
       </div>
     </section>`;
   }
@@ -319,11 +304,41 @@
   function listView(state) {
     const six = IPM.engine.sixdim.analyzeAll(state);
     const v = IPM.engine.metrics.globalVerdict(state);
-    const fm = IPM.engine.metrics.fourMetrics(state);
     const tone = toneOfStatus(v.status);
+    const rs = (IPM.engine.metrics && IPM.engine.metrics.radarScores)
+      ? IPM.engine.metrics.radarScores(state) : { dims: [], overall: six.completeness };
+    const rmap = {};
+    rs.dims.forEach((m) => { rmap[m.id] = m; });
+    const metricOf = (id) => rmap[id] || { composite: 0, validity: 0, quantity: 0, quality: 0 };
+    const badgeOf = (st) => (st === 'red' ? ['标红', 'red'] : st === 'amber' ? ['黄码', 'amber'] : ['可入画布', 'green']);
+    const tabs = [['dims', '体检'], ['decompose-review', '拆解'], ['plan', '规划']];
 
-    return `<div class="view dims-home">
+    return `<div class="view dims-home dmp">
+      <header class="dmp-top">
+        <h1 class="dmp-title">IP 体检</h1>
+        <nav class="dmp-tabs" aria-label="IP 体检板块">
+          ${tabs.map(([id, lb]) => `<a class="dmp-tab${id === 'dims' ? ' on' : ''}" href="#/${id}" data-act="go" data-view="${id}">${lb}</a>`).join('')}
+        </nav>
+      </header>
+
       ${homeRadar(state, six, v, tone)}
+
+      <section class="dmp-detail" aria-label="六维详情">
+        <div class="dmp-detail-hd"><h2>六维详情</h2><span>点维度进工作台</span></div>
+        <div class="dmp-grid">
+          ${six.dims.map((x) => {
+            const m = metricOf(x.dim.id);
+            const b = badgeOf(x.status);
+            const pct = Math.max(0, Math.min(100, Number(m.composite) || 0));
+            return `<a class="dmp-card t-${U.attr(x.status || 'green')}" href="#/dim/${U.attr(x.dim.id)}">
+              <div class="dmp-card-top"><b class="dmp-name">${U.esc(x.dim.name)}</b>${ui.badge(b[0], b[1])}</div>
+              <div class="dmp-metrics">有效性 ${m.validity} · 数量 ${m.quantity} · 质量 ${m.quality}</div>
+              <div class="dmp-bar"><i style="width:${pct}%"></i></div>
+            </a>`;
+          }).join('')}
+        </div>
+      </section>
+
       ${homeDirections(state, six)}
 
       ${ui.hint('红线', 'AI 只做表达重构与诊断，不代写人设与经历（P-AI-01）；证据只追加、不可篡改（P-EV-01）；标红未清零不得推进（P-FB-03）。', 'warn')}
