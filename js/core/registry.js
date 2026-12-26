@@ -268,6 +268,8 @@
       document.body.classList.toggle('col-mode', r.id === 'collection');
       /* 2026-12-17：编辑档案页（profile-edit）顶部不再有标题文字 / 完整度卡，直接从基本信息开始 */
       document.body.classList.toggle('pedit-mode', r.id === 'profile-edit');
+      /* 2026-12-26：六层底账（logic）隐藏右下角 ⋯ 浮动钮，避免压住表单 */
+      document.body.classList.toggle('lg-mode', r.id === 'logic');
     }
     const prev = app.current;
     app.current = { id: r.id, param: r.param };

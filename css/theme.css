@@ -947,3 +947,123 @@ body.pedit-mode .more-fab{ display:none !important; }
 /* 2026-12-17：公开主页（IP 社区成员）与林小满个人 IP 页同款新设计 */
 .view.ipg-wrap.pub-view .pub-top{ margin-bottom:0; }
 .ipg-home a.hm-tool{ text-decoration:none; }
+
+/* ============================================================================
+   2026-12-26 · 六层底账（logic）—— 先补底层逻辑，再往上修
+   诊断从下往上：遇到第一处空缺就停，只解锁该层，其余层置灰。
+   ========================================================================== */
+.lg-view{ padding-bottom:32px; }
+.lg-head{ display:grid; gap:8px; }
+.lg-head h1{ margin:0; font-size:24px; font-weight:800; color:var(--text); line-height:1.3; }
+.lg-tagline{ margin:0; font-size:12.5px; line-height:1.6; color:var(--text-2); }
+.lg-diagbtn{ justify-self:start; height:38px; padding:0 18px; font-size:13px; }
+.lg-diag{ display:grid; gap:10px; padding:12px 14px; background:var(--card); border-radius:16px; box-shadow:var(--sh-1); }
+.lg-diagmsg{ font-size:12.5px; line-height:1.6; color:var(--text-2); }
+.lg-diagmsg.bad{ color:var(--red); font-weight:600; }
+.lg-diagmsg.ok{ color:var(--green); font-weight:600; }
+.lg-strip{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.lg-step{ display:flex; align-items:center; gap:4px; flex-wrap:wrap; padding:7px 8px; border:1px solid var(--line); border-radius:10px; font-size:11px; color:var(--text-2); background:var(--card-2); }
+.lg-step.on{ border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); color:var(--text); }
+.lg-stepn{ width:16px; height:16px; border-radius:50%; display:grid; place-items:center; background:var(--card); font-size:10px; font-weight:700; color:var(--muted); }
+.lg-step b{ font-weight:600; }
+.lg-step .lg-st{ margin-left:auto; }
+.lg-st{ display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:18px; padding:0 6px; border-radius:999px; font-size:10.5px; font-weight:700; white-space:nowrap; }
+.lg-st-empty{ background:var(--line); color:var(--muted); }
+.lg-st-false{ background:rgba(193,55,47,.12); color:var(--red); }
+.lg-st-full{ background:rgba(18,128,74,.12); color:var(--green); }
+
+.lg-todo{ padding:10px 14px; background:var(--accent-soft); border-radius:14px; font-size:12px; }
+.lg-todo h3{ margin:0 0 6px; font-size:13px; font-weight:700; color:var(--accent-ink); }
+.lg-todolist{ display:flex; flex-wrap:wrap; gap:6px; }
+.lg-todoit{ display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:999px; background:#fff; font-size:11px; color:var(--text-2); }
+.lg-todoit em{ font-style:normal; color:var(--accent); font-weight:700; }
+.lg-dim{ font-size:11.5px; color:var(--muted); }
+
+.lg-layers{ display:grid; gap:10px; }
+.lg-layer{ padding:0; border-radius:16px; border:1px solid var(--line); background:var(--card); overflow:hidden; }
+.lg-layer.lock{ opacity:.5; }
+.lg-layer.active{ border-color:var(--accent); box-shadow:0 4px 16px rgba(243,112,33,.12); }
+.lg-layer.passed .lg-layer-hd{ background:var(--card); }
+.lg-layer-hd{ display:flex; align-items:center; gap:9px; padding:12px 13px; }
+.lg-layer-no{ width:26px; height:26px; border-radius:9px; display:grid; place-items:center; flex:none; background:var(--accent-soft); color:var(--accent); font-weight:800; font-size:13px; }
+.lg-layer-tt{ min-width:0; flex:1; display:flex; flex-direction:column; gap:2px; }
+.lg-layer-tt b{ font-size:14px; font-weight:700; color:var(--text); }
+.lg-layer-tt span{ font-size:11px; color:var(--muted); line-height:1.4; }
+.lg-bfbtn{ flex:none; border:1px solid var(--line-3); background:var(--card); border-radius:999px; height:26px; padding:0 9px; font-size:11px; color:var(--text-2); cursor:pointer; }
+.lg-layer-bd{ padding:0 13px 13px; }
+.lg-locked{ font-size:12px; color:var(--muted); padding:0 0 4px; }
+.lg-done{ font-size:12px; color:var(--green); }
+
+.lg-fld{ display:grid; gap:5px; margin-top:11px; }
+.lg-fld-hd{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.lg-lbl{ font-size:12.5px; font-weight:600; color:var(--text); }
+.lg-req{ color:var(--red); font-style:normal; }
+.lg-hint{ font-size:11px; line-height:1.5; color:var(--muted); }
+.lg-unk{ flex:none; height:24px; padding:0 9px; border-radius:999px; border:1px solid var(--line-3); background:var(--card-2); color:var(--muted); font-size:10.5px; cursor:pointer; }
+.lg-unk.on{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); font-weight:700; }
+.lg-ta{ width:100%; font-size:12.5px; line-height:1.55; min-height:58px; }
+.lg-two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.lg-row{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:5px; }
+.lg-row .input, .lg-row .select{ flex:1 1 110px; min-width:0; height:34px; font-size:12px; }
+.lg-row .lg-pile{ flex:none; }
+.lg-brow .input{ flex:2 1 140px; }
+.lg-brow .select{ flex:1 1 100px; }
+.lg-word{ border:1px dashed var(--line-3); border-radius:10px; padding:4px 8px 8px; margin-top:6px; }
+.lg-wordtop .input{ flex:1 1 160px; }
+.lg-word3 .input{ flex:1 1 120px; }
+.lg-trow .input{ flex:1 1 80px; }
+.lg-hrow .input, .lg-hrow .select{ flex:1 1 76px; font-size:11.5px; }
+.lg-add{ justify-self:start; height:30px; padding:0 12px; font-size:11.5px; }
+.lg-del{ flex:none; width:28px; height:28px; border:0; background:none; color:var(--muted); cursor:pointer; font-size:12px; }
+.lg-pile{ display:none; font-size:10px; font-weight:700; color:var(--red); background:rgba(193,55,47,.1); padding:2px 6px; border-radius:999px; white-space:nowrap; }
+.lg-pile.on{ display:inline-flex; }
+.lg-bcols{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+.lg-bcol{ font-size:11px; background:var(--card-2); border-radius:10px; padding:7px 9px; }
+.lg-bcol b{ font-size:11.5px; }
+.lg-bcol ul{ margin:4px 0 0; padding-left:16px; }
+.lg-bcol li{ margin:2px 0; line-height:1.45; color:var(--text-2); }
+.lg-bcol em{ font-style:normal; color:var(--accent-ink); }
+.lg-submitrow{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px; flex-wrap:wrap; }
+.lg-submit{ height:36px; padding:0 16px; font-size:12.5px; }
+
+.lg-driver{ margin-top:10px; display:grid; gap:10px; }
+.lg-tri{ font-size:12px; color:var(--text-2); line-height:1.6; }
+.lg-tritbl{ display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; }
+.lg-tritem{ display:flex; justify-content:space-between; align-items:center; padding:5px 8px; border-radius:8px; background:var(--card-2); font-size:11.5px; }
+.lg-counter{ border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:12px; }
+.lg-counter p{ margin:4px 0 8px; font-size:11.5px; color:var(--muted); }
+.lg-ctrbtn{ height:34px; padding:0 14px; font-size:12px; }
+.lg-verdict{ margin-top:8px; font-size:12px; font-weight:700; }
+.lg-verdict.bad{ color:var(--red); }
+.lg-verdict.ok{ color:var(--green); }
+.lg-verdict small{ display:block; font-weight:400; font-size:10.5px; color:var(--muted); margin-top:2px; }
+.lg-bfpanel{ padding:12px 14px; border-radius:14px; border:1px solid var(--accent); background:var(--accent-soft); font-size:12px; }
+.lg-bfpanel b{ color:var(--accent-ink); }
+.lg-rerun{ display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11.5px; }
+.lg-ck{ display:inline-flex; align-items:center; gap:3px; }
+.lg-bfhist{ font-size:11.5px; }
+.lg-bfhist h3{ font-size:12.5px; margin:0 0 4px; }
+.lg-bfrec{ display:flex; flex-wrap:wrap; gap:4px 8px; padding:5px 0; border-bottom:1px solid var(--line); }
+.lg-bfrec span{ color:var(--text-2); }
+.lg-bfrec i{ font-style:normal; color:var(--muted); }
+.lg-errs{ margin:6px 0 0; padding-left:18px; font-size:12px; line-height:1.6; color:var(--text-2); }
+@media (max-width:380px){ .lg-two, .lg-bcols{ grid-template-columns:1fr; } }
+@media (min-width:700px){ .view.lg-view{ max-width:660px; margin-left:auto; margin-right:auto; width:100%; } }
+
+/* 2026-12-26 六层底账：隐藏右下 ⋯ 浮动钮（避免压住「不知道」按钮） */
+body.lg-mode .more-fab{ display:none !important; }
+
+/* ============================================================================
+   2026-12-26 · 关注 / 点赞（公开主页 · 每个人都能被关注、作品能被点赞）
+   ========================================================================== */
+.hm-followrow{ display:flex; align-items:center; gap:8px; margin-top:12px; }
+.hm-follow{ display:inline-flex; align-items:center; gap:4px; height:34px; padding:0 16px; border:0; border-radius:999px; background:var(--accent); color:#fff; font-size:13px; font-weight:700; cursor:pointer; }
+.hm-follow.on{ background:var(--accent-soft); color:var(--accent); }
+.hm-followtip{ font-size:11px; color:var(--muted); }
+
+.xg-cell{ position:relative; display:flex; min-width:0; }
+.xg-cell > .xg-card{ flex:1 1 auto; min-width:0; }
+.xg-cell .xg-bd em{ padding-right:58px; }
+.xg-like{ position:absolute; right:8px; bottom:8px; display:inline-flex; align-items:center; gap:3px; height:26px; padding:0 9px; border:1px solid var(--line-2); border-radius:999px; background:rgba(255,255,255,.94); color:var(--text-2); font-size:11px; cursor:pointer; z-index:3; }
+.xg-like.on{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+.xg-like b{ font-weight:700; }

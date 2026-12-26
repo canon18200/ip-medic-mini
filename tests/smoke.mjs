@@ -323,7 +323,7 @@ if (state) {
   else {
     const tabs = nav.TABS;
     (tabs.length === 4) ? ok(`底部标签页 = ${tabs.length} 个：${tabs.map((t) => t.name).join(' / ')}`) : bad(`标签页数量应为 4，实际 ${tabs.length}`);
-    const expect = { me: ['个人 IP 页'], ip: ['体检', '拆解', '规划'], col: ['IP 社区'], db: ['六维测量表', '证据输入', '证据柜'] };
+    const expect = { me: ['个人 IP 页'], ip: ['体检', '拆解', '规划', '六层'], col: ['IP 社区'], db: ['六维测量表', '证据输入', '证据柜'] };
     tabs.forEach((t) => {
       const labels = t.sections.map((s) => s.label);
       const want = expect[t.id] || [];
@@ -761,7 +761,7 @@ if (state) {
     (dockOrder === 'href="#/profile",href="#/sixdim-form",href="#/dims",href="#/collection"')
       ? ok('Dock 顺序：个人 IP 页 → 证据库 → IP 体检 → IP 社区（社区在体检右侧）') : bad('Dock 顺序异常：' + dockOrder);
     const sub1 = document.getElementById('subnav').innerHTML;
-    (sub1.split('class="s-chip').length - 1 === 3) ? ok('「IP 体检」板块栏 3 个板块（体检/拆解/规划）') : bad('IP 体检板块栏数量异常');
+    (sub1.split('class="s-chip').length - 1 === 4) ? ok('「IP 体检」板块栏 4 个板块（体检/拆解/规划/六层）') : bad('IP 体检板块栏数量异常');
     IPM.app.go('collection', '');
     (document.getElementById('subnav').innerHTML.split('class="s-chip').length - 1 === 0) ? ok('「IP 社区」顶部不再显示黑色板块按钮') : bad('IP 社区顶部仍有板块按钮');
     IPM.app.go('evidence', '');
@@ -1163,9 +1163,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261217k') && indexHtml10.includes('js/views/login.js?v=20261217k')
-    && indexHtml10.includes('js/views/register.js?v=20261217k') && indexHtml10.includes('content="20261217k"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261217k') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261226a') && indexHtml10.includes('js/views/login.js?v=20261226a')
+    && indexHtml10.includes('js/views/register.js?v=20261226a') && indexHtml10.includes('content="20261226a"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261226a') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
@@ -1351,7 +1351,7 @@ if (state) {
   const themeDmp = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
 
   (dmpHtml.includes('dmp-top') && dmpHtml.includes('dmp-title">IP 体检') && dmpHtml.includes('data-view="decompose-review"')
-    && dmpHtml.includes('data-view="plan"') && (dmpHtml.match(/class="dmp-tab[ "]/g) || []).length === 3
+    && dmpHtml.includes('data-view="plan"') && dmpHtml.includes('data-view="logic"') && (dmpHtml.match(/class="dmp-tab[ "]/g) || []).length === 4
     && dmpHtml.includes('class="dmp-tab on"'))
     ? ok('IP 体检页头：标题 + 三 tab（体检 橙胶囊 / 拆解 / 规划）') : bad('IP 体检页头缺失');
 
@@ -1546,6 +1546,145 @@ if (state) {
   (/\.view\.ipg-wrap\.pub-view \.pub-top\{ margin-bottom:0; \}/.test(themePub)
     && /\.ipg-home a\.hm-tool\{ text-decoration:none; \}/.test(themePub))
     ? ok('公开主页样式：pub-top 间距与 a.hm-tool 去下划线（与首页一致）') : bad('公开主页样式补充缺失');
+}
+
+/* -------------------------------------------------- 第十八轮（2026-12-26）· 六层底账 */
+group('25. 2026-12-26 六层底账：六层必填 · 不知道→待办 · 空/假/满 · 从下往上诊断 · 反例 · 回头补层');
+if (state) {
+  state.logic = undefined;
+  IPM.app.go('logic', '');
+  const lgHtml = document.getElementById('stage').innerHTML;
+  const g = IPM.logic.ensure(state);
+  const names25 = ['底层逻辑层', '思维架构层', '核心概念层', '颗粒解构层', '组织结构层', '驱动层'];
+
+  (IPM.views.logic && lgHtml.includes('六层底账') && (lgHtml.match(/class="lg-layer /g) || []).length === 6
+    && names25.every((n) => lgHtml.includes(n)) && lgHtml.includes('开始诊断'))
+    ? ok('六层底账视图已注册：底层逻辑 → 思维架构 → 核心概念 → 颗粒解构 → 组织结构 → 驱动') : bad('六层底账视图缺失');
+
+  (IPM.logic.gateId(g) === 'foundation' && (lgHtml.match(/class="lg-layer active/g) || []).length === 1
+    && (lgHtml.match(/class="lg-layer lock/g) || []).length === 5
+    && lgHtml.includes('最小事实单位清单') && lgHtml.includes('不知道') && lgHtml.includes('待办清单'))
+    ? ok('诊断从下往上：初始停在「第 1 层 底层逻辑层」，只解锁这一层，其余 5 层置灰') : bad('诊断关卡初始状态不对');
+
+  const j0 = IPM.logic.judge('foundation', g);
+  (j0.missing.length === 4 && j0.missing.includes('最小事实单位清单'))
+    ? ok('底层逻辑层空着不能提交：最小事实单位清单 / 硬边界与惯例 / 两种单位 都必填') : bad('底层必填校验不全：' + j0.missing.join(','));
+
+  g.layers.foundation.unknown.units = true;
+  (IPM.logic.judge('foundation', g).missing.indexOf('最小事实单位清单') < 0 && IPM.logic.unknownList(g).some((u) => u.key === 'units'))
+    ? ok('「不知道」标记：允许留空，但点明并进入待办清单（unknownList）') : bad('不知道标记未生效');
+
+  g.layers.foundation.units = '最小事实单位 A\n最小事实单位 B';
+  delete g.layers.foundation.unknown.units;
+  g.layers.foundation.boundaries = [{ text: '行业做法', source: '' }, { text: '一天 24 小时', source: 'nature' }];
+  g.layers.foundation.oldUnits = '粉丝数'; g.layers.foundation.newUnits = '最小事实单位';
+  IPM.app.go('logic', '');
+  const lgHtml2 = document.getElementById('stage').innerHTML;
+  (lgHtml2.includes('硬边界（1）') && lgHtml2.includes('惯例（1）') && lgHtml2.includes('由自然规律决定')
+    && lgHtml2.includes('自然规律') && lgHtml2.includes('人的规律') && lgHtml2.includes('制度边界'))
+    ? ok('硬边界 / 惯例 两栏 + 来源选择（自然规律·人的规律·制度边界）：选不出来源自动归入惯例') : bad('硬边界 / 惯例分类缺失');
+
+  (IPM.logic.judge('foundation', g).missing.length === 0 && IPM.logic.judge('foundation', g).errors.length === 0)
+    ? ok('底层逻辑层填齐 → 通过校验，可提交') : bad('底层逻辑层填齐后仍未通过');
+  g.pass.foundation = true;
+  (IPM.logic.gateId(g) === 'thinking' && typeof IPM.views.logic.actions['lg-submit'] === 'function')
+    ? ok('第 1 层满 → 自动解锁第 2 层 思维架构层（lg-submit 动作已挂）') : bad('通过第 1 层后未解锁下一层');
+
+  Object.assign(g.layers.thinking, { oldDo: '发作品', oldGet: '点赞', newDo: '拆最小单位', newGet: '可复用资产', overturned: '先追流量', falsify: '一周内无人复用', features: [{ name: '一键生成', unit: '', stage: '' }] });
+  (IPM.logic.judge('thinking', g).errors.some((x) => x.includes('堆功能')))
+    ? ok('功能追溯不上 → 标「堆功能」→ 不得开发') : bad('堆功能未标出');
+  g.layers.thinking.features[0].unit = '最小事实单位 A'; g.layers.thinking.features[0].stage = '新链 · 做了什么';
+  (IPM.logic.judge('thinking', g).errors.length === 0) ? ok('功能写明最小单位 + 哪一环 → 通过') : bad('功能追溯通过后仍报错');
+  g.pass.thinking = true;
+
+  g.layers.concept.idea = '把做过的事写成可复用的 IP 资产';
+  g.layers.concept.noDo = '不刷数据\n不代写经历';
+  g.layers.concept.words = [{ word: 'IP', oldDef: '人设', newDef: '可复核的资产', diff: '' }];
+  (IPM.logic.judge('concept', g).errors.some((x) => x.includes('核心词')))
+    ? ok('核心概念层：核心词重定义的旧词 / 新定义 / 区别 有缺就报错（所有字段必填）') : bad('核心词重定义必填未校验');
+  g.layers.concept.words[0].diff = '旧词靠说，新定义靠证';
+  (IPM.logic.judge('concept', g).missing.length + IPM.logic.judge('concept', g).errors.length === 0)
+    ? ok('核心理念 + 不做什么 + 核心词重定义齐 → 可进下一层') : bad('核心概念层填齐仍未通过');
+  g.pass.concept = true;
+
+  g.layers.decompose.functions = '最小单位拆解\n因果链复盘';
+  g.layers.decompose.values = [{ name: '可复用', funcs: '最小单位拆解' }];
+  g.layers.decompose.edges = [{ name: '一级边界', refs: '' }];
+  (IPM.logic.judge('decompose', g).errors.some((x) => x.includes('习惯边界')))
+    ? ok('颗粒解构层：边界引用不了下层最小单位 → 标「习惯边界」→ 不得作分级依据') : bad('习惯边界未标出');
+  g.layers.decompose.edges[0].refs = '最小事实单位 A';
+  g.pass.decompose = true;
+
+  g.layers.organization.tasks = [{ name: '内容生产', owner: '林小满', checkpoint: '' }];
+  g.layers.organization.handoffs = [{ to: '驱动层', missing: '证伪条件', next: '复核', confirm: '' }];
+  const jorg = IPM.logic.judge('organization', g);
+  (jorg.errors.some((x) => x.includes('责任人')) && jorg.errors.some((x) => x.includes('未闭环')))
+    ? ok('组织结构层：每项任务一位责任人 + 一个确认点；交接点无人确认 → 标「未闭环」') : bad('组织结构层校验缺失');
+  g.layers.organization.tasks[0].checkpoint = '每周五'; g.layers.organization.handoffs[0].confirm = '林小满';
+  g.pass.organization = true;
+
+  (IPM.logic.gateId(g) === 'driver') ? ok('前五层通过 → 解锁第 6 层 驱动层') : bad('驱动层未解锁');
+  IPM.app.render();
+  const lgHtml3 = document.getElementById('stage').innerHTML;
+  (lgHtml3.includes('三态判定') && lgHtml3.includes('空') && lgHtml3.includes('假') && lgHtml3.includes('满')
+    && lgHtml3.includes('反例测试用例') && lgHtml3.includes('回头补层'))
+    ? ok('驱动层：空 / 假 / 满 三态判定 + 反例测试用例 + 回头补层登记') : bad('驱动层内容缺失');
+
+  const ce = IPM.logic.counterexample();
+  (ce.returned && ce.verdict === '假') ? ok('反例测试用例：字段全填但说不出最小单位 → 系统判「假」并退回') : bad('反例测试未判假');
+  IPM.views.logic.actions['lg-counterexample'](null, { state, toast() {} });
+  (g.counterexample && g.counterexample.verdict === '假' && g.pass.driver && IPM.logic.gateId(g) === null)
+    ? ok('运行反例测试 → 记录「假 → 退回」→ 驱动层通过，六层已齐') : bad('驱动层反例未通过');
+
+  IPM.views.logic.actions['lg-backfill-start']({ getAttribute: (k) => (k === 'data-layer' ? 'concept' : null) }, { state, toast() {} });
+  (g.backfill && g.backfill.layer === 'concept' && g.backfill.rerun.concept && g.backfill.rerun.decompose && g.backfill.rerun.driver)
+    ? ok('回头补层：登记面板出现（补了哪一条 + 重跑了哪几层，默认从该层往上）') : bad('回头补层未启动');
+  IPM.views.logic.actions['lg-backfill-submit'](null, { state, toast() {} });
+  ((g.backfills || []).length === 0 && g.backfill) ? ok('回头补层不登记（没写补哪一条）→ 不许继续') : bad('空登记也被放行');
+  g.backfill.item = '核心理念 · 改一句';
+  IPM.views.logic.actions['lg-backfill-submit'](null, { state, toast() {} });
+  (g.backfills.length === 1 && g.backfills[0].layer === 'concept' && g.backfills[0].rerun.length >= 4
+    && !g.pass.concept && IPM.logic.gateId(g) === 'concept')
+    ? ok('回头补层登记：记录补了哪层哪条 + 重跑了哪几层 → 重跑层退回到待重新判定') : bad('回头补层登记未落地');
+}
+
+/* -------------------------------------------------- 第十九轮（2026-12-26）· 关注 / 点赞 */
+group('26. 2026-12-26 关注 / 点赞：每个人都可被关注、作品可被点赞，数据显示在个人 IP 页');
+if (state) {
+  const a = IPM.data.collection.byId('u04');
+  state.social = { following: [], likedWorks: [] };
+  IPM.app.go('public', 'u04');
+  const p1 = document.getElementById('stage').innerHTML;
+  (p1.includes('data-act="pub-follow"') && p1.includes('＋ 关注')
+    && (p1.match(/class="xg-like/g) || []).length === a.works.length
+    && p1.includes('<b>' + a.fans + '</b><span>粉丝</span>'))
+    ? ok('公开主页：有「＋ 关注」按钮，每件作品有 ♥ 点赞按钮，Hero 显示 粉丝 / 点赞 数据') : bad('关注 / 点赞入口缺失');
+
+  IPM.views.public.actions['pub-follow'](null, { state, param: 'u04', toast() {} });
+  IPM.app.go('public', 'u04');
+  const p2 = document.getElementById('stage').innerHTML;
+  (state.social.following.includes('u04') && p2.includes('✓ 已关注') && p2.includes('<b>' + (a.fans + 1) + '</b><span>粉丝</span>'))
+    ? ok('点「关注」→ 粉丝数 +1（12000 → 12001），按钮变「✓ 已关注」') : bad('关注未生效');
+
+  IPM.views.public.actions['pub-like']({ getAttribute: (k) => (k === 'data-i' ? '0' : null) }, { state, param: 'u04', toast() {} });
+  IPM.app.go('public', 'u04');
+  const p3 = document.getElementById('stage').innerHTML;
+  (state.social.likedWorks.includes('u04.0') && p3.includes('<b>' + (a.likes + 1) + '</b><span>点赞</span>')
+    && p3.includes('class="xg-like on"') && p3.includes('aria-pressed="true"'))
+    ? ok('点作品 ♥ → 该作品点赞 +1、账号点赞 +1（48700 → 48701），按钮点亮') : bad('作品点赞未生效');
+
+  IPM.views.public.actions['pub-like']({ getAttribute: (k) => (k === 'data-i' ? '0' : null) }, { state, param: 'u04', toast() {} });
+  (state.social.likedWorks.indexOf('u04.0') < 0) ? ok('再点一次 → 取消点赞（数据回退）') : bad('取消点赞失败');
+
+  let ok26 = true;
+  for (const acc of IPM.data.collection.ACCOUNTS) {
+    IPM.app.go('public', acc.id);
+    const hh = document.getElementById('stage').innerHTML;
+    if (!hh.includes('pub-follow') || (hh.match(/class="xg-like/g) || []).length !== acc.works.length) { ok26 = false; break; }
+  }
+  ok26 ? ok(`全部 ${IPM.data.collection.ACCOUNTS.length} 个成员的个人 IP 页都有 关注 按钮 + 每件作品的 ♥ 点赞`) : bad('有成员页面缺关注 / 点赞');
+  state.social = { following: [], likedWorks: [] };
+  IPM.store.save();
 }
 
 /* ------------------------------------------------------------------ 汇总 */

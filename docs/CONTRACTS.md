@@ -406,3 +406,25 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 动作 | pub-copy / pub-qr（appbar hm-iconbtn）· prof-arch-more（修 PP 未定义）· go decompose-review · 返回 IP 社区链接 |
 | 测试 | smoke 第 24 组：遍历 26 个账号全部同款 |
 | 构建号 | 20261217k |
+
+
+### 9.18 六层底账契约（2026-12-26）
+
+| 契约 | 说明 |
+|---|---|
+| 路由 | view `logic`；nav ip 第 4 个 section「六层」；dims 顶部 tab 4 个（含 data-view="logic"） |
+| 数据 | state.logic = { layers:{foundation,thinking,concept,decompose,organization,driver}, pass:{}, backfills:[], backfill, diag:{started}, counterexample } |
+| 校验 | IPM.logic.judge(layer,g) → {missing,errors}；statusOf → empty/false/full；gateId → 首个未通过层 |
+| 关键判据 | 不知道→unknownList 待办；boundaries.source→硬边界/惯例；堆功能/习惯边界/未闭环 → errors；counterexample() → 假+退回 |
+| 关卡 | lg-layer.active 只一个；其余 lg-layer.lock；lg-submit 校验当前 gate；backfill 必须先登记再重跑 |
+| 构建号 | 20261226a |
+
+### 9.19 关注 / 点赞契约（2026-12-26）
+
+| 契约 | 说明 |
+|---|---|
+| 状态 | state.social = { following:[], likedWorks:[] } |
+| 动作 | public view: pub-follow（ctx.param 账号）· pub-like（el data-i；ctx.param 账号） |
+| UI | publicView Hero: .hm-follow + .hm-followtip；accountWorkCard: .xg-cell 包裹 + button.xg-like[data-act=pub-like][data-i] |
+| 数值 | fansOf / likesOf / workLikes；hm-stats 原始数字，rchips fmt |
+| 构建号 | 20261226a |

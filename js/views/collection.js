@@ -9,6 +9,30 @@
   const U = IPM.util, ui = IPM.ui;
   const C = () => IPM.data.collection;
 
+  /* ------------------------------------------------------------ 2026-12-26 关注 / 点赞
+     状态存 state.social：following = ['u04']，likedWorks = ['u04.0']。
+     粉丝数 / 点赞数 = 原演示基数 + 我的关注 / 我对作品的点赞（数据显示在每个人的 IP 页）。 */
+  function soc(state) {
+    state = state || IPM.store.state;
+    state.social = state.social || {};
+    const s = state.social;
+    if (!Array.isArray(s.following)) s.following = [];
+    if (!Array.isArray(s.likedWorks)) s.likedWorks = [];
+    return s;
+  }
+  const isFollowing = (state, id) => soc(state).following.indexOf(id) >= 0;
+  const workKey = (a, i) => a.id + '.' + i;
+  const isLiked = (state, key) => soc(state).likedWorks.indexOf(key) >= 0;
+  function fansOf(state, a) { return (Number(a.fans) || 0) + (isFollowing(state, a.id) ? 1 : 0); }
+  function likedWorksOf(state, a) { return a.works.filter((_, i) => isLiked(state, workKey(a, i))).length; }
+  function likesOf(state, a) { return (Number(a.likes) || 0) + likedWorksOf(state, a); }
+  /* 每件作品的点赞基数：把账号总点赞按 46% / 32% / 22% 分到 3 件作品上（演示数据） */
+  function workBaseLikes(a, i) {
+    const w = [0.46, 0.32, 0.22];
+    return Math.round((Number(a.likes) || 0) * (w[i] != null ? w[i] : 0.1));
+  }
+  function workLikes(state, a, i) { return workBaseLikes(a, i) + (isLiked(state, workKey(a, i)) ? 1 : 0); }
+
   function currentSort(state) {
     return (state.ui && state.ui.colSort) === 'fans' ? 'fans' : 'likes';
   }
@@ -23,7 +47,7 @@
       </span>
       <span class="cmp-hot-bd">
         <b>${U.esc(a.name)}</b>
-        <i>${U.esc(cat ? cat.name : '')} · ${C().fmt(a.fans)} 关注</i>
+        <i>${U.esc(cat ? cat.name : '')} · ${C().fmt(fansOf(IPM.store.state, a))} 关注</i>
       </span>
     </a>`;
   }
@@ -53,7 +77,7 @@
   function row(state, a, i) {
     const cat = C().catOf(a.cat);
     const s = currentSort(state);
-    const main = s === 'fans' ? a.fans : a.likes;
+    const main = s === 'fans' ? fansOf(state, a) : likesOf(state, a);
     const rank = i + 1;
     return `<a class="col-row" href="#/public/${U.esc(a.id)}">
       <span class="col-rank${rank <= 3 ? ' top' : ''}">${rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank}</span>
@@ -65,7 +89,7 @@
       </span>
       <span class="col-stats">
         <span class="col-stat"><b>${C().fmt(main)}</b><i>${s === 'fans' ? '粉丝' : '点赞'}</i></span>
-        <span class="col-stat dim"><b>${C().fmt(s === 'fans' ? a.likes : a.fans)}</b><i>${s === 'fans' ? '点赞' : '粉丝'}</i></span>
+        <span class="col-stat dim"><b>${C().fmt(s === 'fans' ? likesOf(state, a) : fansOf(state, a))}</b><i>${s === 'fans' ? '点赞' : '粉丝'}</i></span>
         <span class="col-go">进主页 →</span>
       </span>
     </a>`;
@@ -160,7 +184,9 @@
   }
   function accountWorkCard(PP, a, cat, i) {
     const w = a.works[i];
-    return PP.card({
+    const st = IPM.store.state;
+    const liked = isLiked(st, workKey(a, i));
+    const card = PP.card({
       href: '#/pubwork/' + a.id + '.' + i,
       /* 与「我的 IP 主页」一致：前 3 件作品右上角显示红色「代表作」标签 */
       cover: PP.coverHtml({ seq: i + 1, text: w, title: w, featured: i < 3 }),
@@ -168,6 +194,10 @@
       brief: a.tagline,
       meta: `<span class="xg-when">${U.esc(a.city || '')}</span> · ${U.esc(cat ? cat.name : '')} · 演示数据`
     });
+    /* 2026-12-26：卡片右下角加「点赞」按钮（按钮是 .xg-cell 的兄弟节点，不在 <a> 里，点它不会跳走） */
+    return `<div class="xg-cell">${card}
+      <button type="button" class="xg-like${liked ? ' on' : ''}" data-act="pub-like" data-i="${i}" aria-pressed="${liked ? 'true' : 'false'}" aria-label="点赞《${U.attr(w)}》" title="点赞这件作品">♥ <b>${U.esc(String(workLikes(st, a, i)))}</b></button>
+    </div>`;
   }
 
   /* 2026-12-17：所有成员的个人主页（公开）与林小满「个人 IP 页」同一套新设计
@@ -192,19 +222,20 @@
     const items = accountRadarItems(a);
     const avg = Math.round(items.reduce((s, x) => s + x.value, 0) / items.length);
     const acct = accountProfile(a);
+    const followed = isFollowing(state, a.id);
     const stat = (n, lb) => `<div class="hm-stat"><b>${U.esc(String(n))}</b><span>${U.esc(lb)}</span></div>`;
     const chips = [
       cat ? `<span class="hm-chip brand">${U.esc(cat.name)}</span>` : '',
       `<span class="hm-chip">@${U.esc(a.handle || '')}</span>`,
       a.city ? `<span class="hm-chip">${U.esc(a.city)}</span>` : ''
     ].join('');
-    const rchips = [['粉丝', C().fmt(a.fans)], ['点赞', C().fmt(a.likes)], ['作品', a.works.length]]
+    const rchips = [['粉丝', C().fmt(fansOf(state, a))], ['点赞', C().fmt(likesOf(state, a))], ['作品', a.works.length]]
       .map(([k, v]) => `<span class="hm-rchip">${U.esc(k)} ${U.esc(String(v))}</span>`).join('');
 
     return `<div class="view ipg-wrap pub-view">
       <div class="pub-top">
         <a class="btn ghost" href="#/collection">← 返回 IP 社区</a>
-        <span class="tiny dim">公开主页 · 只读</span>
+        <span class="tiny dim">公开主页 · 可关注 / 点赞</span>
       </div>
 
       <div class="ipg ipg-home">
@@ -225,7 +256,11 @@
             <p class="hm-slogan">${U.esc(a.tagline || '')}</p>
           </div>
           <div class="hm-meta">${chips}</div>
-          <div class="hm-stats">${stat(C().fmt(a.fans), '粉丝')}${stat(C().fmt(a.likes), '点赞')}${stat(a.works.length, '作品')}</div>
+          <div class="hm-stats">${stat(fansOf(state, a), '粉丝')}${stat(likesOf(state, a), '点赞')}${stat(a.works.length, '作品')}</div>
+          <div class="hm-followrow">
+            <button type="button" class="hm-follow${followed ? ' on' : ''}" data-act="pub-follow" data-id="${U.esc(a.id)}" aria-pressed="${followed ? 'true' : 'false'}">${followed ? '✓ 已关注' : '＋ 关注'}</button>
+            <span class="hm-followtip">${followed ? '已关注 · 你的关注已计入 TA 的粉丝数' : '关注 TA · 粉丝数 +1'}</span>
+          </div>
         </section>
 
         <main class="ipg-main hm-main">
@@ -385,6 +420,26 @@
           editable: false
         });
         return { render: false };
+      },
+      'pub-follow'(el, ctx) {
+        const a = C().byId(ctx.param);
+        if (!a) return { render: false };
+        const s = soc(ctx.state);
+        const at = s.following.indexOf(a.id);
+        if (at >= 0) s.following.splice(at, 1); else s.following.push(a.id);
+        IPM.store.save();
+        ctx.toast(at >= 0 ? '已取消关注' : '已关注 ' + a.name + '（粉丝数 +1）', at >= 0 ? 'warn' : 'ok');
+      },
+      'pub-like'(el, ctx) {
+        const a = C().byId(ctx.param);
+        const i = Number(el.getAttribute('data-i'));
+        if (!a || !(i >= 0) || !a.works[i]) return { render: false };
+        const s = soc(ctx.state);
+        const key = workKey(a, i);
+        const at = s.likedWorks.indexOf(key);
+        if (at >= 0) s.likedWorks.splice(at, 1); else s.likedWorks.push(key);
+        IPM.store.save();
+        ctx.toast(at >= 0 ? '已取消点赞' : '已点赞《' + a.works[i] + '》（点赞数 +1）', at >= 0 ? 'warn' : 'ok');
       },
       'pub-copy'(el, ctx) {
         const a = C().byId(ctx.param);

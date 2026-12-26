@@ -311,7 +311,7 @@
     rs.dims.forEach((m) => { rmap[m.id] = m; });
     const metricOf = (id) => rmap[id] || { composite: 0, validity: 0, quantity: 0, quality: 0 };
     const badgeOf = (st) => (st === 'red' ? ['标红', 'red'] : st === 'amber' ? ['黄码', 'amber'] : ['可入画布', 'green']);
-    const tabs = [['dims', '体检'], ['decompose-review', '拆解'], ['plan', '规划']];
+    const tabs = [['dims', '体检'], ['decompose-review', '拆解'], ['plan', '规划'], ['logic', '六层']];
 
     return `<div class="view dims-home dmp">
       <header class="dmp-top">
