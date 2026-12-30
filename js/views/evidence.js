@@ -492,8 +492,10 @@
     const rv = reviewInfo(rec) || {};
     const logs = (rec.log || []).filter((l) => l.action === 'status');
     const last = logs.length ? logs[logs.length - 1] : {};
-    const actor = rv.by || last.actor || '—';
-    const at = rv.at || last.ts || rec.voidedAt || '—';
+    const hasReview = !!(rv.by || last.actor);
+    /* 预置示例历史已核记录未走审核台：如实标注「示例数据（预置）」，不冒充管理员审核 */
+    const actor = rv.by || last.actor || (rec.status === '已核' ? '示例数据（预置）' : '—');
+    const at = rv.at || last.ts || rec.voidedAt || (hasReview ? '—' : (rec.ts || '—'));
     const note = rv.note || last.note || '';
     const rejected = rec.status === '已驳回';
     return `<article class="evr-item done${rejected ? ' rej' : ''}" data-ev-id="${U.attr(rec.id)}">

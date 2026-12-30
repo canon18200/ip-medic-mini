@@ -459,4 +459,4 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 状态机 | 待核 → 已核 / 已驳回（仅管理员，`opts.role==='管理员'`）；已驳回必须非空理由；审核后的记录不再可审核；作废仍可（不改 sealed） |
 | 留痕 | `rec.review={by:'管理员',role,at,decision,note}`；`rec.log` 追加 status 行（含 note + ledgerSeq）；审计链 `evidence.verify` / `evidence.reject`（detail: from/to/note/by/role）；驳回不删除、sealed 与哈希不变 |
 | UI | 证据柜状态筛选项 all / 已核 / 待核 / 已驳回 / 作废；卡片元信息（仅证据柜）含负责人；作品详情标题「证据链与审核」，无 ev-verify，保留 ev-correct / ev-void |
-| 构建号 | 20261230d；smoke 第 28 组 |
+| 构建号 | 20261230e；smoke 第 28 组 |
