@@ -1056,10 +1056,28 @@ body.lg-mode .more-fab{ display:none !important; }
 /* ============================================================================
    2026-12-26 · 关注 / 点赞（公开主页 · 每个人都能被关注、作品能被点赞）
    ========================================================================== */
-.hm-followrow{ display:flex; align-items:center; gap:8px; margin-top:12px; }
-.hm-follow{ display:inline-flex; align-items:center; gap:4px; height:34px; padding:0 16px; border:0; border-radius:999px; background:var(--accent); color:#fff; font-size:13px; font-weight:700; cursor:pointer; }
+/* 2026-12-30：关注按钮移到 Hero 最右上角，与「你好，{姓名}」同一行、右对齐 */
+.ipg-home .hm-hero-titlerow{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.ipg-home .hm-hero-titlerow .hm-hi{ flex:1 1 auto; min-width:0; }
+.hm-follow{ display:inline-flex; align-items:center; justify-content:center; flex:none; gap:4px; height:34px; padding:0 16px; border:0; border-radius:999px; background:var(--accent); color:#fff; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; }
 .hm-follow.on{ background:var(--accent-soft); color:var(--accent); }
-.hm-followtip{ font-size:11px; color:var(--muted); }
+.hm-follow-top{ height:32px; padding:0 13px; font-size:12.5px; line-height:1; }
+/* 标题不换行：按「你好，姓名」字数给字号，保证右边给关注按钮留够位置 */
+.pub-view .hm-hi{ white-space:nowrap; }
+.pub-view .hm-hi[data-hi-len="10"]{ font-size:23px; }
+.pub-view .hm-hi[data-hi-len="11"]{ font-size:21px; }
+@media (max-width:380px){
+  .ipg-home .hm-hero-titlerow{ gap:5px; }
+  .pub-view .hm-hi{ font-size:23px; }
+  .pub-view .hm-hi[data-hi-len="10"]{ font-size:20px; }
+  .pub-view .hm-hi[data-hi-len="11"]{ font-size:18px; }
+  .pub-view .hm-follow-top{ height:30px; padding:0 10px; font-size:12px; }
+}
+@media (max-width:340px){
+  .pub-view .hm-hi{ font-size:20px; }
+  .pub-view .hm-hi[data-hi-len="10"]{ font-size:18px; }
+  .pub-view .hm-hi[data-hi-len="11"]{ font-size:16px; }
+}
 
 .xg-cell{ position:relative; display:flex; min-width:0; }
 .xg-cell > .xg-card{ flex:1 1 auto; min-width:0; }

@@ -252,15 +252,14 @@
 
         <section class="hm-hero" aria-label="个人 IP 首页">
           <div class="hm-hero-copy">
-            <h1 class="hm-hi">你好，${U.esc(a.name || '')}</h1>
+            <div class="hm-hero-titlerow">
+              <h1 class="hm-hi" data-hi-len="${[...String(a.name || '')].length + 3}">你好，${U.esc(a.name || '')}</h1>
+              <button type="button" class="hm-follow hm-follow-top${followed ? ' on' : ''}" data-act="pub-follow" data-id="${U.esc(a.id)}" aria-pressed="${followed ? 'true' : 'false'}" title="${followed ? '已关注 · 点击取消关注' : '关注 TA · 粉丝数 +1'}">${followed ? '✓ 已关注' : '＋ 关注'}</button>
+            </div>
             <p class="hm-slogan">${U.esc(a.tagline || '')}</p>
           </div>
           <div class="hm-meta">${chips}</div>
           <div class="hm-stats">${stat(fansOf(state, a), '粉丝')}${stat(likesOf(state, a), '点赞')}${stat(a.works.length, '作品')}</div>
-          <div class="hm-followrow">
-            <button type="button" class="hm-follow${followed ? ' on' : ''}" data-act="pub-follow" data-id="${U.esc(a.id)}" aria-pressed="${followed ? 'true' : 'false'}">${followed ? '✓ 已关注' : '＋ 关注'}</button>
-            <span class="hm-followtip">${followed ? '已关注 · 你的关注已计入 TA 的粉丝数' : '关注 TA · 粉丝数 +1'}</span>
-          </div>
         </section>
 
         <main class="ipg-main hm-main">

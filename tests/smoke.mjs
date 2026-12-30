@@ -1163,9 +1163,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261226a') && indexHtml10.includes('js/views/login.js?v=20261226a')
-    && indexHtml10.includes('js/views/register.js?v=20261226a') && indexHtml10.includes('content="20261226a"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261226a') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261230a') && indexHtml10.includes('js/views/login.js?v=20261230a')
+    && indexHtml10.includes('js/views/register.js?v=20261230a') && indexHtml10.includes('content="20261230a"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261230a') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
@@ -1505,7 +1505,7 @@ if (state) {
   (order24(pubV2) && order24(mineV2))
     ? ok('公开主页与林小满主页的板块顺序一致：Appbar → Hero → 雷达 → 档案 → 作品') : bad('公开主页板块顺序不一致');
 
-  (pubV2.includes('hm-hi">你好，小满的纹样铺') && pubV2.includes('hm-slogan')
+  (/class="hm-hi"[^>]*>你好，小满的纹样铺/.test(pubV2) && pubV2.includes('hm-slogan')
     && pubV2.includes('hm-chip brand">兴趣') && pubV2.includes('@wenyan_xiaoman')
     && pubV2.includes('hm-stats') && (pubV2.match(/class="hm-stat"/g) || []).length === 3
     && !pubV2.includes('hm-art') && !pubV2.includes('hm-cta'))
@@ -1659,6 +1659,31 @@ if (state) {
     && (p1.match(/class="xg-like/g) || []).length === a.works.length
     && p1.includes('<b>' + a.fans + '</b><span>粉丝</span>'))
     ? ok('公开主页：有「＋ 关注」按钮，每件作品有 ♥ 点赞按钮，Hero 显示 粉丝 / 点赞 数据') : bad('关注 / 点赞入口缺失');
+
+  const hero26 = (p1.match(/<section class="hm-hero"[\s\S]*?<\/section>/) || [''])[0];
+  (hero26.indexOf('hm-hero-titlerow') >= 0
+    && hero26.indexOf('class="hm-hi"') > hero26.indexOf('hm-hero-titlerow')
+    && hero26.indexOf('data-act="pub-follow"') > hero26.indexOf('class="hm-hi"')
+    && hero26.indexOf('data-act="pub-follow"') < hero26.indexOf('class="hm-slogan"')
+    && hero26.indexOf('data-act="pub-follow"') < hero26.indexOf('class="hm-meta"')
+    && hero26.indexOf('data-act="pub-follow"') < hero26.indexOf('class="hm-stats"')
+    && !hero26.includes('hm-followrow') && !hero26.includes('hm-followtip'))
+    ? ok('关注按钮在 Hero 最右上角：与「你好，{姓名}」同一行右侧（hm-hero-titlerow），不在数据下方')
+    : bad('关注按钮不在 Hero 右上角');
+
+  const theme26 = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+  (/\.ipg-home \.hm-hero-titlerow\{[^}]*display:flex[^}]*justify-content:space-between/.test(theme26)
+    && /\.hm-follow-top\{/.test(theme26)
+    && /\.pub-view \.hm-hi\{ white-space:nowrap; \}/.test(theme26)
+    && theme26.includes('.pub-view .hm-hi[data-hi-len="11"]{ font-size:21px; }')
+    && theme26.includes('@media (max-width:380px)') && theme26.includes('@media (max-width:340px)'))
+    ? ok('右上角关注样式：hm-hero-titlerow 两端对齐，长名字按 data-hi-len 缩字号不换行（含小屏断点）') : bad('右上角关注样式缺失');
+
+  IPM.app.go('public', 'u23');
+  const p23 = document.getElementById('stage').innerHTML;
+  (p23.includes('data-hi-len="9">你好，穿搭日记小禾')
+    && /class="hm-hi"[^>]*data-hi-len="9"[^>]*>你好，穿搭日记小禾<\/h1>\s*<button[^>]*class="hm-follow hm-follow-top/.test(p23))
+    ? ok('穿搭日记小禾主页：「你好，穿搭日记小禾」右侧紧接关注按钮，右对齐 Hero 右上角') : bad('穿搭日记小禾的关注按钮位置不对');
 
   IPM.views.public.actions['pub-follow'](null, { state, param: 'u04', toast() {} });
   IPM.app.go('public', 'u04');

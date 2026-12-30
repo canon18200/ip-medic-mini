@@ -428,3 +428,13 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | UI | publicView Hero: .hm-follow + .hm-followtip；accountWorkCard: .xg-cell 包裹 + button.xg-like[data-act=pub-like][data-i] |
 | 数值 | fansOf / likesOf / workLikes；hm-stats 原始数字，rchips fmt |
 | 构建号 | 20261226a |
+
+
+### 9.20 公开主页关注按钮位置（2026-12-30 修订）
+
+| 契约 | 说明 |
+|---|---|
+| 结构 | publicView Hero: `.hm-hero-titlerow` = `h1.hm-hi[data-hi-len]` + `button.hm-follow.hm-follow-top[data-act=pub-follow]`；无 hm-followrow / hm-followtip |
+| 位置 | Hero 最右上角，与「你好，{姓名}」同一行，与内容右边缘（= Hero 内边距右缘）对齐 |
+| 响应式 | data-hi-len 字号：10→23 / 11→21；≤380 全 23、10→20、11→18；≤340 20、18、16；white-space:nowrap |
+| 构建号 | 20261230a |
