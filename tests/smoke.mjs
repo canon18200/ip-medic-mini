@@ -1164,9 +1164,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261230b') && indexHtml10.includes('js/views/login.js?v=20261230b')
-    && indexHtml10.includes('js/views/register.js?v=20261230b') && indexHtml10.includes('content="20261230b"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261230b') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261230c') && indexHtml10.includes('js/views/login.js?v=20261230c')
+    && indexHtml10.includes('js/views/register.js?v=20261230c') && indexHtml10.includes('content="20261230c"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261230c') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */

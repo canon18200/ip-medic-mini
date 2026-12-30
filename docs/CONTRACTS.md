@@ -446,4 +446,4 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 六维详情 | `detailView(state,id)`（id ∈ visual / interest / ability / persona / capital / potential）首块为 `.dim-top > button.btn.ghost.sm.dim-back[data-act=go][data-view=dims]`「← 返回六维」；无 ui.head（无 eyebrow / h1.h1 / lede）；底部按钮保留 |
 | 体检导航 | dims 页内 `.dmp-tab` = 体检 / 拆解 / 规划（3 个，无 logic）；`nav.TABS.ip.sections` = 3 个（无「六层」）；logic 视图保留但不在导航树（`nav.allViews()` 不含 logic，直接路由可访问） |
 | 启动加载页 | index.html `#ipm-splash[role=status]` 位于 .app 之前；文案「让每个学员的每一步都查得到证据」「不代写、不代评、不代签」；boot.js `revealApp()` 启动完成后 .is-hidden → 420ms 移除；watchdog `hideSplash()`；noscript 隐藏 |
-| 构建号 | 20261230b |
+| 构建号 | 20261230c |
