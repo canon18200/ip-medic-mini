@@ -218,6 +218,11 @@
 .dim-interest .card-bd{ padding-top:12px; }
 .dim-detail .dim-tags{ display:flex; flex-wrap:wrap; gap:6px; }
 
+/* 2026-12-30：六维详情页删除顶部标题区（维度 / 标题 / 说明），改为顶部返回按钮 */
+.dim-detail .dim-top{ display:flex; align-items:center; justify-content:flex-start; }
+.dim-detail .dim-top .dim-back{ min-height:34px; padding:0 14px; border-radius:999px;
+  background:var(--card); font-size:13px; font-weight:600; }
+
 
 /* 维度详情 = 六维测量表模块（2026-12-02） */
 .dim-mod .card-bd{ padding-top:12px; }

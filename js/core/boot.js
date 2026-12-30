@@ -10,6 +10,17 @@
   'use strict';
   const U = IPM.util;
 
+  /* 2026-12-30 启动加载页：启动流程走完（已渲染 / 已降级 / 已报错）后淡出，避免盖住页面或错误提示 */
+  function revealApp() {
+    try {
+      const splash = document.getElementById('ipm-splash');
+      if (!splash) return;
+      splash.classList.add('is-hidden');
+      splash.setAttribute('aria-hidden', 'true');
+      setTimeout(() => { if (splash.parentNode) splash.parentNode.removeChild(splash); }, 420);
+    } catch (e) { /* 加载页缺席不影响启动 */ }
+  }
+
   /* 启动失败时把错误显示出来，而不是留下一个只有顶栏的白屏 */
   function showFatal(err, stage) {
     try {
@@ -23,6 +34,7 @@
         '请刷新页面；仍不行请把这段提示截图反馈。<br><span style="color:#64748b">' + msg.replace(/</g, '&lt;') + '</span>';
       document.body.appendChild(box);
     } catch (e) { /* 连提示都建不出来就只能进控制台 */ }
+    revealApp();
   }
 
   function boot() {
@@ -54,6 +66,7 @@
     IPM.demo = () => { IPM.store.reset('demo'); IPM.ui.toast('已载入示例数据', 'ok'); };
     IPM.reset = () => { IPM.store.reset('empty'); IPM.ui.toast('已清空，可从头开始'); };
     console.log('%cIP-MEDIC v2', 'color:#2f6fed;font-weight:bold', '· 16 个模块已加载 · 验收三件事：指数可复算 / 标红可追溯 / 退回被执行');
+    revealApp();
   }
 
   if (typeof document !== 'undefined') {

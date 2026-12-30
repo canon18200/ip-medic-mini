@@ -311,7 +311,7 @@
     rs.dims.forEach((m) => { rmap[m.id] = m; });
     const metricOf = (id) => rmap[id] || { composite: 0, validity: 0, quantity: 0, quality: 0 };
     const badgeOf = (st) => (st === 'red' ? ['标红', 'red'] : st === 'amber' ? ['黄码', 'amber'] : ['可入画布', 'green']);
-    const tabs = [['dims', '体检'], ['decompose-review', '拆解'], ['plan', '规划'], ['logic', '六层']];
+    const tabs = [['dims', '体检'], ['decompose-review', '拆解'], ['plan', '规划']];
 
     return `<div class="view dims-home dmp">
       <header class="dmp-top">
@@ -721,11 +721,9 @@
     const tags = interests.split(/[、,，\s\/]+/).filter(Boolean);
 
     return `<div class="view dim-detail">
-      ${ui.head({
-      eyebrow: `维度 ${dim.no} / 06 · ${dim.en}`,
-      title: `${U.esc(dim.name)} <em>· ${U.esc(dim.short)}</em>`,
-      sub: U.esc(dim.role)
-    })}
+      <div class="dim-top">
+        ${ui.btn({ label: '← 返回六维', act: 'go', data: 'data-view="dims"', cls: 'ghost sm dim-back' })}
+      </div>
 
       ${ui.card({
       tone: a.status === 'amber' ? 'amber' : a.status === 'red' ? 'red' : 'green',

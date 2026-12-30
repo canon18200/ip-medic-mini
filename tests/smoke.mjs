@@ -323,7 +323,7 @@ if (state) {
   else {
     const tabs = nav.TABS;
     (tabs.length === 4) ? ok(`底部标签页 = ${tabs.length} 个：${tabs.map((t) => t.name).join(' / ')}`) : bad(`标签页数量应为 4，实际 ${tabs.length}`);
-    const expect = { me: ['个人 IP 页'], ip: ['体检', '拆解', '规划', '六层'], col: ['IP 社区'], db: ['六维测量表', '证据输入', '证据柜'] };
+    const expect = { me: ['个人 IP 页'], ip: ['体检', '拆解', '规划'], col: ['IP 社区'], db: ['六维测量表', '证据输入', '证据柜'] };
     tabs.forEach((t) => {
       const labels = t.sections.map((s) => s.label);
       const want = expect[t.id] || [];
@@ -741,7 +741,8 @@ if (state) {
 
     /* 每个注册视图都必须能在导航里被找到（dim 走 alias；overview 已废弃） */
     const inNav = new Set(nav.allViews());
-    const offline = ['dim', 'overview', 'profile-edit', 'materials', 'storage', 'decompose', 'onboarding', 'studio', 'collab', 'fourbody', 'workflow', 'failure', 'principles', 'audit', 'settings', 'work', 'public', 'pubwork', 'login', 'register'];
+    /* 2026-12-30：六层底账（logic）从 IP 体检标签中下线（视图与引擎保留，仅直接路由可达） */
+    const offline = ['dim', 'overview', 'profile-edit', 'materials', 'storage', 'decompose', 'onboarding', 'studio', 'collab', 'fourbody', 'workflow', 'failure', 'principles', 'audit', 'settings', 'work', 'public', 'pubwork', 'login', 'register', 'logic'];
     const orphan = Object.keys(IPM.views).filter((id) => !inNav.has(id) && !offline.includes(id));
     (!orphan.length) ? ok(`全部 ${Object.keys(IPM.views).length} 个视图已归档（创作页 + 拆解子页 + 画布 + 性价比明细已下线）`) : bad('有视图不在导航树内：' + orphan.join(', '));
     (!prof.includes('href="#/profile-edit"')) ? ok('IP 主页入口已删除（档案填写页仍可从其他位置进入）') : bad('IP 主页仍有功能入口');
@@ -761,7 +762,7 @@ if (state) {
     (dockOrder === 'href="#/profile",href="#/sixdim-form",href="#/dims",href="#/collection"')
       ? ok('Dock 顺序：个人 IP 页 → 证据库 → IP 体检 → IP 社区（社区在体检右侧）') : bad('Dock 顺序异常：' + dockOrder);
     const sub1 = document.getElementById('subnav').innerHTML;
-    (sub1.split('class="s-chip').length - 1 === 4) ? ok('「IP 体检」板块栏 4 个板块（体检/拆解/规划/六层）') : bad('IP 体检板块栏数量异常');
+    (sub1.split('class="s-chip').length - 1 === 3) ? ok('「IP 体检」板块栏 3 个板块（体检/拆解/规划）') : bad('IP 体检板块栏数量异常');
     IPM.app.go('collection', '');
     (document.getElementById('subnav').innerHTML.split('class="s-chip').length - 1 === 0) ? ok('「IP 社区」顶部不再显示黑色板块按钮') : bad('IP 社区顶部仍有板块按钮');
     IPM.app.go('evidence', '');
@@ -1163,9 +1164,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261230a') && indexHtml10.includes('js/views/login.js?v=20261230a')
-    && indexHtml10.includes('js/views/register.js?v=20261230a') && indexHtml10.includes('content="20261230a"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261230a') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261230b') && indexHtml10.includes('js/views/login.js?v=20261230b')
+    && indexHtml10.includes('js/views/register.js?v=20261230b') && indexHtml10.includes('content="20261230b"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261230b') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
@@ -1351,7 +1352,8 @@ if (state) {
   const themeDmp = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
 
   (dmpHtml.includes('dmp-top') && dmpHtml.includes('dmp-title">IP 体检') && dmpHtml.includes('data-view="decompose-review"')
-    && dmpHtml.includes('data-view="plan"') && dmpHtml.includes('data-view="logic"') && (dmpHtml.match(/class="dmp-tab[ "]/g) || []).length === 4
+    && dmpHtml.includes('data-view="plan"') && !dmpHtml.includes('data-view="logic"') && !dmpHtml.includes('六层')
+    && (dmpHtml.match(/class="dmp-tab[ "]/g) || []).length === 3
     && dmpHtml.includes('class="dmp-tab on"'))
     ? ok('IP 体检页头：标题 + 三 tab（体检 橙胶囊 / 拆解 / 规划）') : bad('IP 体检页头缺失');
 
@@ -1710,6 +1712,57 @@ if (state) {
   ok26 ? ok(`全部 ${IPM.data.collection.ACCOUNTS.length} 个成员的个人 IP 页都有 关注 按钮 + 每件作品的 ♥ 点赞`) : bad('有成员页面缺关注 / 点赞');
   state.social = { following: [], likedWorks: [] };
   IPM.store.save();
+}
+
+/* -------------------------------------------------- 第二十七轮（2026-12-30）· 三项界面修订 */
+group('27. 2026-12-30 六维详情去顶部文字 + 顶部返回按钮；IP 体检去「六层」标签；启动加载页显示理念');
+if (state) {
+  const dimsCss27 = fs.readFileSync(path.join(APP, 'css/views/dims.css'), 'utf8');
+  const bootJs27 = fs.readFileSync(path.join(APP, 'js/core/boot.js'), 'utf8');
+  const idx27 = fs.readFileSync(path.join(APP, 'index.html'), 'utf8');
+  const dimIds27 = ['visual', 'interest', 'ability', 'persona', 'capital', 'potential'];
+
+  let topOk27 = true;
+  for (const id of dimIds27) {
+    IPM.app.go('dim', id);
+    const h = document.getElementById('stage').innerHTML;
+    const noHead27 = !h.includes('class="head"') && !h.includes('class="eyebrow"') && !h.includes('<h1 class="h1">') && !h.includes('class="lede"');
+    const topBtn27 = /<div class="dim-top">\s*<button[^>]*class="btn ghost sm dim-back"[^>]*data-act="go"[^>]*data-view="dims"[^>]*>← 返回六维<\/button>\s*<\/div>/.test(h);
+    if (!noHead27 || !topBtn27 || h.indexOf('dim-top') > h.indexOf('class="card')) { topOk27 = false; console.log('    dim', id, 'noHead', noHead27, 'topBtn', topBtn27); break; }
+  }
+  topOk27
+    ? ok('六个六维详情页都删掉了顶部 eyebrow / 标题 / 说明，并在最上方渲染「← 返回六维」按钮（data-act=go data-view=dims）')
+    : bad('有六维详情页仍保留顶部文字或缺少顶部返回按钮');
+
+  (/\.dim-detail \.dim-top\{ display:flex; align-items:center; justify-content:flex-start; \}/.test(dimsCss27)
+    && /\.dim-detail \.dim-top \.dim-back\{[^}]*border-radius:999px/.test(dimsCss27))
+    ? ok('顶部返回按钮样式已定义（左对齐、34px 胶囊，与体检页 tab 风格一致）') : bad('六维详情顶部返回按钮样式缺失');
+
+  IPM.app.go('dims', '');
+  const dmp27 = document.getElementById('stage').innerHTML;
+  const sub27 = document.getElementById('subnav').innerHTML;
+  const ipTab27 = IPM.nav.TABS.find((t) => t.id === 'ip');
+  ((dmp27.match(/class="dmp-tab[ "]/g) || []).length === 3
+    && !dmp27.includes('data-view="logic"') && !dmp27.includes('六层')
+    && ipTab27 && ipTab27.sections.length === 3 && !ipTab27.sections.some((s) => s.label === '六层')
+    && (sub27.match(/class="s-chip/g) || []).length === 3 && !sub27.includes('六层')
+    && !IPM.nav.allViews().includes('logic') && !!IPM.views.logic)
+    ? ok('IP 体检页内 tab 与顶部板块栏都删掉了「六层」，剩体检 / 拆解 / 规划 3 个；六层视图本身仍保留（直接路由可访问，测试组 25 继续通过）')
+    : bad('「六层」标签未删干净');
+
+  const hasIdea27 = idx27.includes('id="ipm-splash"')
+    && idx27.includes('让每个学员的每一步都查得到证据')
+    && idx27.includes('不代写、不代评、不代签')
+    && idx27.indexOf('id="ipm-splash"') < idx27.indexOf('class="app"')
+    && /#ipm-splash\{[\s\S]*?position:fixed; inset:0; z-index:100000;/.test(idx27)
+    && idx27.includes('function hideSplash()')
+    && idx27.includes('hideSplash();');
+  const hasFade27 = bootJs27.includes("getElementById('ipm-splash')")
+    && bootJs27.includes("classList.add('is-hidden')")
+    && /function revealApp\(\)[\s\S]*?setTimeout/.test(bootJs27);
+  (hasIdea27 && hasFade27)
+    ? ok('启动加载页：静态首屏在 .app 之前渲染，显示「让每个学员的每一步都查得到证据」「不代写、不代评、不代签」；boot.js 启动完成后淡出，watchdog 自愈 / 诊断时也会收起')
+    : bad('启动加载页或理念文案缺失');
 }
 
 /* ------------------------------------------------------------------ 汇总 */

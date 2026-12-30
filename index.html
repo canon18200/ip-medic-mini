@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="ipm-build" content="20261230a">
+<meta name="ipm-build" content="20261230b">
   <meta name="theme-color" content="#F5F6F8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,23 +12,79 @@
 <title>IP-MEDIC · 个人 IP 矩阵体检与孵化系统</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/tokens.css?v=20261230a">
-<link rel="stylesheet" href="css/base.css?v=20261230a">
-<link rel="stylesheet" href="css/components.css?v=20261230a">
-<link rel="stylesheet" href="css/shell.css?v=20261230a">
-<link rel="stylesheet" href="css/views/dims.css?v=20261230a">
-<link rel="stylesheet" href="css/views/core-metrics.css?v=20261230a">
-<link rel="stylesheet" href="css/views/process.css?v=20261230a">
-<link rel="stylesheet" href="css/views/assets.css?v=20261230a">
-<link rel="stylesheet" href="css/views/growth.css?v=20261230a">
-<link rel="stylesheet" href="css/views/misc.css?v=20261230a">
-<link rel="stylesheet" href="css/views/onboarding.css?v=20261230a">
-<link rel="stylesheet" href="css/views/profile.css?v=20261230a">
-<link rel="stylesheet" href="css/views/collection.css?v=20261230a">
-<link rel="stylesheet" href="css/theme.css?v=20261230a">
-<link rel="stylesheet" href="css/login.css?v=20261230a">
+<link rel="stylesheet" href="css/tokens.css?v=20261230b">
+<link rel="stylesheet" href="css/base.css?v=20261230b">
+<link rel="stylesheet" href="css/components.css?v=20261230b">
+<link rel="stylesheet" href="css/shell.css?v=20261230b">
+<link rel="stylesheet" href="css/views/dims.css?v=20261230b">
+<link rel="stylesheet" href="css/views/core-metrics.css?v=20261230b">
+<link rel="stylesheet" href="css/views/process.css?v=20261230b">
+<link rel="stylesheet" href="css/views/assets.css?v=20261230b">
+<link rel="stylesheet" href="css/views/growth.css?v=20261230b">
+<link rel="stylesheet" href="css/views/misc.css?v=20261230b">
+<link rel="stylesheet" href="css/views/onboarding.css?v=20261230b">
+<link rel="stylesheet" href="css/views/profile.css?v=20261230b">
+<link rel="stylesheet" href="css/views/collection.css?v=20261230b">
+<link rel="stylesheet" href="css/theme.css?v=20261230b">
+<link rel="stylesheet" href="css/login.css?v=20261230b">
+<!-- 2026-12-30 启动加载页（关键样式内联：HTML 一到就显示，慢网下不白屏；boot.js 启动完成后淡出） -->
+<style data-ipm-splash-style>
+  #ipm-splash{
+    position:fixed; inset:0; z-index:100000;
+    display:flex; align-items:center; justify-content:center;
+    padding:32px 24px calc(32px + env(safe-area-inset-bottom,0px));
+    background:radial-gradient(120% 85% at 50% -10%, #FFFDFB 0%, #FFF3EA 38%, #FFE2CF 72%, #FFD4B8 100%);
+    color:#1D2129; text-align:center;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    transition:opacity .36s ease, visibility .36s ease;
+  }
+  #ipm-splash.is-hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+  #ipm-splash .sp-inner{ width:min(100%,360px); display:flex; flex-direction:column; align-items:center; }
+  #ipm-splash .sp-logo{ width:66px; height:66px; border-radius:19px; box-shadow:0 14px 32px rgba(243,112,33,.28); }
+  #ipm-splash .sp-brand{ margin-top:14px; font-size:20px; font-weight:800; letter-spacing:.18em; color:#BF4A00; line-height:1.2; }
+  #ipm-splash .sp-brand span{ margin:0 2px; color:#F37021; }
+  #ipm-splash .sp-system{ margin-top:6px; font-size:12px; letter-spacing:.08em; color:#B4704A; }
+  #ipm-splash .sp-rule{ width:28px; height:3px; border-radius:3px; margin:28px 0 22px; background:#F37021; opacity:.85; }
+  #ipm-splash .sp-label{ margin:0 0 10px; font-size:10.5px; font-weight:700; letter-spacing:.24em; color:#C27A50; }
+  #ipm-splash .sp-idea{ margin:0; font-size:clamp(18px,5.2vw,21px); line-height:1.55; font-weight:800;
+    letter-spacing:.01em; color:#1D2129; text-wrap:balance; }
+  #ipm-splash .sp-oath{ margin:12px 0 0; font-size:13.5px; line-height:1.6; font-weight:700;
+    letter-spacing:.18em; color:#BF4A00; }
+  #ipm-splash .sp-bar{ position:relative; width:112px; height:3px; margin-top:32px; border-radius:999px;
+    background:rgba(243,112,33,.16); overflow:hidden; }
+  #ipm-splash .sp-bar i{ position:absolute; top:0; left:0; display:block; width:38%; height:100%;
+    border-radius:inherit; background:#F37021; animation:ipm-splash-slide 1.25s ease-in-out infinite; }
+  #ipm-splash .sp-hint{ margin-top:12px; font-size:11px; letter-spacing:.12em; color:#B4704A; }
+  @keyframes ipm-splash-slide{ 0%{ transform:translateX(-110%); } 100%{ transform:translateX(310%); } }
+  @media (prefers-reduced-motion:reduce){
+    #ipm-splash{ transition:none; }
+    #ipm-splash .sp-bar i{ animation:none; left:22%; width:55%; }
+  }
+  @media (max-height:560px){
+    #ipm-splash .sp-logo{ width:52px; height:52px; border-radius:15px; }
+    #ipm-splash .sp-rule{ margin:16px 0 12px; }
+    #ipm-splash .sp-bar{ margin-top:18px; }
+  }
+</style>
+<noscript><style>#ipm-splash{ display:none !important; }</style></noscript>
 </head>
 <body>
+<!-- 2026-12-30 启动加载页：显示 APP 理念（让每个学员的每一步都查得到证据 / 不代写、不代评、不代签）。
+     首屏为纯静态 HTML，不依赖脚本即可显示；boot.js 启动完成后淡出（见 revealApp）。 -->
+<div id="ipm-splash" role="status" aria-label="正在载入 IP-MEDIC">
+  <div class="sp-inner">
+    <img class="sp-logo" src="icon.svg" width="66" height="66" alt="">
+    <div class="sp-brand">IP<span>·</span>MEDIC</div>
+    <div class="sp-system">个人 IP 矩阵体检与孵化系统</div>
+    <div class="sp-rule" aria-hidden="true"></div>
+    <p class="sp-label">我们的理念</p>
+    <p class="sp-idea">让每个学员的每一步都查得到证据</p>
+    <p class="sp-oath">不代写、不代评、不代签</p>
+    <div class="sp-bar" aria-hidden="true"><i></i></div>
+    <div class="sp-hint">正在载入你的 IP 档案…</div>
+  </div>
+</div>
 <noscript data-ipm-noscript><div style="padding:24px 18px;font:15px/1.7 -apple-system,'PingFang SC','Microsoft YaHei',sans-serif;color:#1d2129"><b>IP-MEDIC 需要启用 JavaScript</b><br>你的浏览器当前禁用了脚本，或当前环境（如微信「极简模式」）不支持。请用手机自带浏览器 / Chrome / Safari 打开本页。</div></noscript>
 <div class="app">
 
@@ -48,58 +104,58 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- 核心 -->
-<script src="js/core/util.js?v=20261230a"></script>
-<script src="js/core/qr.js?v=20261230a"></script>
-<script src="js/core/hash.js?v=20261230a"></script>
-<script src="js/core/ledger.js?v=20261230a"></script>
+<script src="js/core/util.js?v=20261230b"></script>
+<script src="js/core/qr.js?v=20261230b"></script>
+<script src="js/core/hash.js?v=20261230b"></script>
+<script src="js/core/ledger.js?v=20261230b"></script>
 <!-- 数据与判据 -->
-<script src="js/data/principles.js?v=20261230a"></script>
-<script src="js/data/dims.js?v=20261230a"></script>
-<script src="js/data/profile.js?v=20261230a"></script>
-<script src="js/data/collection.js?v=20261230a"></script>
+<script src="js/data/principles.js?v=20261230b"></script>
+<script src="js/data/dims.js?v=20261230b"></script>
+<script src="js/data/profile.js?v=20261230b"></script>
+<script src="js/data/collection.js?v=20261230b"></script>
 <!-- 计算引擎（纯逻辑，Node 亦可复算） -->
-<script src="js/engine/sixdim.js?v=20261230a"></script>
-<script src="js/engine/metrics.js?v=20261230a"></script>
-<script src="js/engine/workflow.js?v=20261230a"></script>
-<script src="js/engine/aigc.js?v=20261230a"></script>
-<script src="js/engine/collab.js?v=20261230a"></script>
-<script src="js/engine/indices.js?v=20261230a"></script>
+<script src="js/engine/sixdim.js?v=20261230b"></script>
+<script src="js/engine/metrics.js?v=20261230b"></script>
+<script src="js/engine/workflow.js?v=20261230b"></script>
+<script src="js/engine/aigc.js?v=20261230b"></script>
+<script src="js/engine/collab.js?v=20261230b"></script>
+<script src="js/engine/indices.js?v=20261230b"></script>
 <!-- 状态与外壳 -->
-<script src="js/core/store.js?v=20261230a"></script>
-<script src="js/core/assetdb.js?v=20261230a"></script>
-<script src="js/core/ui.js?v=20261230a"></script>
-<script src="js/core/api.js?v=20261230a"></script>
-<script src="js/core/navigation.js?v=20261230a"></script>
-<script src="js/core/registry.js?v=20261230a"></script>
+<script src="js/core/store.js?v=20261230b"></script>
+<script src="js/core/assetdb.js?v=20261230b"></script>
+<script src="js/core/ui.js?v=20261230b"></script>
+<script src="js/core/api.js?v=20261230b"></script>
+<script src="js/core/navigation.js?v=20261230b"></script>
+<script src="js/core/registry.js?v=20261230b"></script>
 <!-- 视图：IP 总览页 -->
-<script src="js/views/profile.js?v=20261230a"></script>
-<script src="js/views/profile-edit.js?v=20261230a"></script>
-<script src="js/views/collection.js?v=20261230a"></script>
-<script src="js/views/dims.js?v=20261230a"></script>
-<script src="js/views/decompose.js?v=20261230a"></script>
-<script src="js/views/decompose-suite.js?v=20261230a"></script>
+<script src="js/views/profile.js?v=20261230b"></script>
+<script src="js/views/profile-edit.js?v=20261230b"></script>
+<script src="js/views/collection.js?v=20261230b"></script>
+<script src="js/views/dims.js?v=20261230b"></script>
+<script src="js/views/decompose.js?v=20261230b"></script>
+<script src="js/views/decompose-suite.js?v=20261230b"></script>
 <!-- 视图：证据库页 -->
-<script src="js/views/plan.js?v=20261230a"></script>
-<script src="js/views/sixdim-form.js?v=20261230a"></script>
-<script src="js/views/onboarding.js?v=20261230a"></script>
-<script src="js/views/evidence.js?v=20261230a"></script>
-<script src="js/views/materials.js?v=20261230a"></script>
-<script src="js/views/storage.js?v=20261230a"></script>
+<script src="js/views/plan.js?v=20261230b"></script>
+<script src="js/views/sixdim-form.js?v=20261230b"></script>
+<script src="js/views/onboarding.js?v=20261230b"></script>
+<script src="js/views/evidence.js?v=20261230b"></script>
+<script src="js/views/materials.js?v=20261230b"></script>
+<script src="js/views/storage.js?v=20261230b"></script>
 <!-- 视图：创作页 -->
-<script src="js/views/studio.js?v=20261230a"></script>
-<script src="js/views/fourbody.js?v=20261230a"></script>
-<script src="js/views/workflow.js?v=20261230a"></script>
-<script src="js/views/failure.js?v=20261230a"></script>
-<script src="js/views/principles.js?v=20261230a"></script>
-<script src="js/views/audit.js?v=20261230a"></script>
-<script src="js/views/settings.js?v=20261230a"></script>
-<script src="js/views/collab.js?v=20261230a"></script>
+<script src="js/views/studio.js?v=20261230b"></script>
+<script src="js/views/fourbody.js?v=20261230b"></script>
+<script src="js/views/workflow.js?v=20261230b"></script>
+<script src="js/views/failure.js?v=20261230b"></script>
+<script src="js/views/principles.js?v=20261230b"></script>
+<script src="js/views/audit.js?v=20261230b"></script>
+<script src="js/views/settings.js?v=20261230b"></script>
+<script src="js/views/collab.js?v=20261230b"></script>
 <!-- 登录页 + 注册页（2026-12-17 焕新橙） -->
-<script src="js/views/login.js?v=20261230a"></script>
-<script src="js/views/register.js?v=20261230a"></script>
-<script src="js/views/logic.js?v=20261230a"></script>
+<script src="js/views/login.js?v=20261230b"></script>
+<script src="js/views/register.js?v=20261230b"></script>
+<script src="js/views/logic.js?v=20261230b"></script>
 <!-- 启动 -->
-<script src="js/core/boot.js?v=20261230a"></script>
+<script src="js/core/boot.js?v=20261230b"></script>
 
 <!-- 自愈加载器：核心模块缺失时自动换新 URL 重载一次，再重新启动；仍失败才显示诊断 -->
 <script data-ipm-watchdog>
@@ -178,6 +234,7 @@
 
   function showDiag() {
     if (document.querySelector('[data-ipm-diagnostic]')) return;
+    hideSplash();
     var m = missing().map(function (k) { return LABEL[k] || k; });
     var stor = '正常';
     try { localStorage.setItem('__ipm_probe', '1'); localStorage.removeItem('__ipm_probe'); }
@@ -198,11 +255,18 @@
     document.body.appendChild(box);
   }
 
+  /* 2026-12-30 启动加载页：加载失败诊断 / 自愈重启成功时都收起加载页 */
+  function hideSplash() {
+    var sp = document.getElementById('ipm-splash');
+    if (sp) sp.style.display = 'none';
+  }
+
   function schedule() {
     setTimeout(function () {
       heal().then(function (ok) { if (!ok) showDiag(); else {
         var old = document.querySelector('[data-ipm-diagnostic]');
         if (old && old.parentNode) old.parentNode.removeChild(old);
+        hideSplash();
       } });
     }, 600);
   }

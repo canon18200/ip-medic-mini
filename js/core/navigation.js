@@ -30,8 +30,7 @@
       sections: [
         { id: 'dims', label: '体检', views: ['dims'], alias: ['dim'] },
         { id: 'decompose', label: '拆解', views: ['decompose-review'] },
-        { id: 'plan', label: '规划', views: ['plan'] },
-        { id: 'logic', label: '六层', views: ['logic'] },
+        { id: 'plan', label: '规划', views: ['plan'] }
       ]
     },
     {
