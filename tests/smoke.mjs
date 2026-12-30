@@ -574,10 +574,11 @@ if (state) {
       IPM.app.go('work', ev.id);
       const d = document.getElementById('stage').innerHTML;
       const acts = (IPM.views.work.actions) || {};
-      return d.includes('证据链与核验') && d.includes('data-act="ev-verify"') && d.includes('data-act="ev-void"')
-        && d.includes('data-act="ev-correct"') && typeof acts['ev-verify'] === 'function'
+      return d.includes('证据链与审核') && d.includes('负责人') && !d.includes('data-act="ev-verify"')
+        && d.includes('data-act="ev-void"') && d.includes('data-act="ev-correct"')
+        && typeof acts['ev-verify'] === 'undefined'
         && typeof acts['ev-void'] === 'function' && typeof acts['ev-correct'] === 'function';
-    })() ? ok('作品详情页承载核验 / 更正 / 作废（处理函数已挂到 #/work 视图）') : bad('详情页缺少证据操作');
+    })() ? ok('作品详情页承载证据链与审核（学生端不再有「核验」按钮；保留更正 / 作废，显示负责人）') : bad('详情页缺少证据操作');
 
     /* 2026-12-12 新增：二维码 / 顶部左右排版 / 作品在概览下方 / 小红书式详情 */
     IPM.app.go('profile', '');
@@ -742,7 +743,7 @@ if (state) {
     /* 每个注册视图都必须能在导航里被找到（dim 走 alias；overview 已废弃） */
     const inNav = new Set(nav.allViews());
     /* 2026-12-30：六层底账（logic）从 IP 体检标签中下线（视图与引擎保留，仅直接路由可达） */
-    const offline = ['dim', 'overview', 'profile-edit', 'materials', 'storage', 'decompose', 'onboarding', 'studio', 'collab', 'fourbody', 'workflow', 'failure', 'principles', 'audit', 'settings', 'work', 'public', 'pubwork', 'login', 'register', 'logic'];
+    const offline = ['dim', 'overview', 'profile-edit', 'materials', 'storage', 'decompose', 'onboarding', 'studio', 'collab', 'fourbody', 'workflow', 'failure', 'principles', 'audit', 'settings', 'work', 'public', 'pubwork', 'login', 'register', 'logic', 'evidence-review'];
     const orphan = Object.keys(IPM.views).filter((id) => !inNav.has(id) && !offline.includes(id));
     (!orphan.length) ? ok(`全部 ${Object.keys(IPM.views).length} 个视图已归档（创作页 + 拆解子页 + 画布 + 性价比明细已下线）`) : bad('有视图不在导航树内：' + orphan.join(', '));
     (!prof.includes('href="#/profile-edit"')) ? ok('IP 主页入口已删除（档案填写页仍可从其他位置进入）') : bad('IP 主页仍有功能入口');
@@ -1164,9 +1165,9 @@ if (state) {
     ? ok('六维雷达主色线 = 主题橙 #F37021（有效性）；数量 #1677C4 / 质量 #C1372F')
     : bad('雷达线颜色未换');
 
-  (indexHtml10.includes('css/login.css?v=20261230c') && indexHtml10.includes('js/views/login.js?v=20261230c')
-    && indexHtml10.includes('js/views/register.js?v=20261230c') && indexHtml10.includes('content="20261230c"'))
-    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261230c') : bad('index.html 未接线登录页或构建号未升');
+  (indexHtml10.includes('css/login.css?v=20261230d') && indexHtml10.includes('js/views/login.js?v=20261230d')
+    && indexHtml10.includes('js/views/register.js?v=20261230d') && indexHtml10.includes('content="20261230d"'))
+    ? ok('index.html 已接线：css/login.css + js/views/login.js + js/views/register.js · 构建号 20261230d') : bad('index.html 未接线登录页或构建号未升');
 }
 
 /* -------------------------------------------------- 第十轮 · 注册页（2026-12-17） */
@@ -1279,7 +1280,8 @@ if (state) {
     && homeV2.includes('xg-card') && !homeV2.includes('ipg-top'))
     ? ok('作品区：大标题「作品」+ 件数 + 2 列卡片（旧的 ipg-top 图标行已移除）') : bad('作品区标题或结构不对');
 
-  (/.ipg-home \.xg-cover\{ aspect-ratio:4\/3; \}/.test(themeV2) && profJsV2.includes(' · ${U.esc(kindLabel)}`'))
+  (/.ipg-home \.xg-cover\{ aspect-ratio:4\/3; \}/.test(themeV2) && profJsV2.includes(' · ${U.esc(kindLabel)}${ownerTag}`')
+    && profJsV2.includes('const ownerTag = opts && opts.owner'))
     ? ok('作品卡：4:3 封面 + 标题 + 元信息行（分类 · 状态 · 视频/图片/文字）') : bad('作品卡样式未按参考图调整');
 
   (profJsV2.includes('联系与编号') && profJsV2.includes('archiveGroupsFull'))
@@ -1763,6 +1765,118 @@ if (state) {
   (hasIdea27 && hasFade27)
     ? ok('启动加载页：静态首屏在 .app 之前渲染，显示「让每个学员的每一步都查得到证据」「不代写、不代评、不代签」；boot.js 启动完成后淡出，watchdog 自愈 / 诊断时也会收起')
     : bad('启动加载页或理念文案缺失');
+}
+
+/* -------------------------------------------------- 第二十八轮（2026-12-30）· 证据审核机制 + 负责人 */
+group('28. 2026-12-30 证据柜：管理员审核（通过 / 驳回留痕 / 入柜不可改）+ 每条证据的负责人');
+if (state) {
+  const R = IPM.evidenceReview;
+  const evActs = IPM.views.evidence.actions;
+  const srcDims = fs.readFileSync(path.join(APP, 'js/views/dims.js'), 'utf8');
+  const srcMat = fs.readFileSync(path.join(APP, 'js/views/materials.js'), 'utf8');
+  const theme28 = fs.readFileSync(path.join(APP, 'css/theme.css'), 'utf8');
+
+  IPM.app.go('evidence-input', '');
+  const hIn28 = document.getElementById('stage').innerHTML;
+  (hIn28.includes('id="evOwner"') && hIn28.includes('负责人') && hIn28.includes('谁对这条证据负责') && hIn28.includes('id="evText"'))
+    ? ok('证据输入快速录入：新增「负责人」输入（默认当前本人、可改；提交后随证据封存）') : bad('证据输入缺「负责人」输入');
+
+  IPM.app.go('evidence', '');
+  const hCb28 = document.getElementById('stage').innerHTML;
+  (hCb28.includes('证据审核 · 管理员') && hCb28.includes('审核由管理员操作') && hCb28.includes('入柜内容不可修改')
+    && hCb28.includes('驳回理由永久留痕') && hCb28.includes('data-act="ev-admin-open"') && hCb28.includes('data-v="已驳回"')
+    && theme28.includes('.ev-reviewbar{') && theme28.includes('.evr-item{'))
+    ? ok('证据柜：新增管理员审核入口条（审核由管理员 / 入柜不可改 / 驳回留痕）与「已驳回」筛选，样式已定义') : bad('证据柜缺审核入口或样式');
+
+  (srcDims.includes("act: 'evowner'") && srcMat.includes("act: 'mt-owner'") && srcDims.includes('负责人随证据一起封存')
+    && !srcDims.includes("act: 'verify'") && !srcDims.includes('data-act="verify"'))
+    ? ok('六维登记 / 材料库登记也补「负责人」输入；六维证据列表无学员自核验按钮') : bad('其他证据登记入口缺负责人或仍有自核验');
+
+  let idRej = '';
+  IPM.store.patch((s) => {
+    const r = IPM.ledger.addEvidence(s, { module: 'materials', name: '负责人封存测试', kind: '文字陈述', owner: '负责人甲', note: '审核测试' });
+    idRej = r.id;
+  });
+  const rj = IPM.ledger.evidenceById(state, idRej);
+  const seal0 = JSON.stringify(rj.sealed);
+  (rj.owner === '负责人甲' && rj.sealed.content.owner === '负责人甲' && rj.status === '待核' && IPM.ledger.verifyEvidence(state).ok)
+    ? ok('负责人随证据入柜封存进 sealed.content.owner 并参与哈希链；新入柜状态 = 待核') : bad('负责人未封存或链异常');
+
+  const tmp28 = { meta: { owner: '默认负责人' }, evidence: [], ledger: [] };
+  const r2 = IPM.ledger.addEvidence(tmp28, { name: '未传负责人', kind: '行为数据' });
+  (r2.sealed.content.owner === '默认负责人') ? ok('未单独填负责人时默认封存当前本人（其他入口不会漏掉负责人）') : bad('默认负责人缺失');
+
+  /* 权限：未解锁 + 直接调 ledger 都不允许写审核结论 */
+  R.lock();
+  const noAdmin28 = R.approve(state, idRej);
+  const direct28 = IPM.ledger.setEvidenceStatus(state, idRej, '已核', { note: '学员自核验', actor: '小涪' });
+  (noAdmin28.ok === false && direct28 === null && rj.status === '待核' && !R.isAdmin())
+    ? ok('审核只能由管理员做：未解锁审核 API 被拒；直接调 ledger（非 role=管理员）也写不进「已核」') : bad('学员仍能自核验');
+
+  (R.unlock('wrong') === false && !R.isAdmin() && R.unlock('admin123') === true && R.isAdmin())
+    ? ok('管理员口令：错误被拒，正确口令解锁审核态（仅会话内有效）') : bad('管理员口令校验异常');
+
+  const rejEmpty = R.reject(state, idRej, '   ');
+  (rejEmpty.ok === false && rj.status === '待核')
+    ? ok('驳回必须填写理由：空理由被拒、状态不变') : bad('空理由也可以驳回');
+
+  const rejectReason = '缺少可核验的原始记录';
+  const rejOk = R.reject(state, idRej, rejectReason);
+  const auditRej28 = (state.ledger || []).slice().reverse().find((x) => x.action === 'evidence.reject' && x.target === idRej);
+  const logLast28 = rj.log[rj.log.length - 1];
+  (rejOk.ok && rj.status === '已驳回' && JSON.stringify(rj.sealed) === seal0
+    && rj.review && rj.review.by === '管理员' && rj.review.note === rejectReason
+    && auditRej28 && auditRej28.detail.by === '管理员' && auditRej28.detail.note === rejectReason
+    && auditRej28.detail.from === '待核' && auditRej28.detail.to === '已驳回'
+    && logLast28 && logLast28.actor === '管理员' && logLast28.note === rejectReason && logLast28.to === '已驳回'
+    && IPM.ledger.verifyEvidence(state).ok && IPM.ledger.verifyAudit(state).ok)
+    ? ok('驳回留痕：状态=已驳回；理由+审核人写入 review / 操作流水 / 审计链（evidence.reject），sealed 与哈希链不变') : bad('驳回未留痕或改动 sealed');
+
+  const rejAgain = R.approve(state, idRej);
+  (!rejAgain.ok && rj.status === '已驳回') ? ok('已驳回的记录不能被再次审核通过（结论保留）') : bad('已驳回记录被重复审核');
+
+  let idPass = '';
+  IPM.store.patch((s) => { idPass = IPM.ledger.addEvidence(s, { name: '通过审核测试', owner: '负责人乙', kind: '行为数据' }).id; });
+  const rp = IPM.ledger.evidenceById(state, idPass);
+  const passOk = R.approve(state, idPass);
+  const auditPass28 = (state.ledger || []).slice().reverse().find((x) => x.action === 'evidence.verify' && x.target === idPass);
+  (passOk.ok && rp.status === '已核' && rp.review && rp.review.by === '管理员' && rp.review.decision === 'approved'
+    && auditPass28 && auditPass28.detail.by === '管理员' && auditPass28.detail.role === '管理员'
+    && IPM.ledger.verifyEvidence(state).ok)
+    ? ok('管理员通过：状态=已核，审核人=管理员，写 evidence.verify 审计；负责人与 sealed 不变') : bad('管理员通过未生效');
+
+  /* 审核台视图（管理员态） */
+  IPM.app.go('evidence-review', '');
+  const hRev28 = document.getElementById('stage').innerHTML;
+  (hRev28.includes('证据审核台') && hRev28.includes('待审核') && hRev28.includes('已审核记录')
+    && hRev28.includes('已驳回') && hRev28.includes(rejectReason) && hRev28.includes('负责人乙')
+    && hRev28.includes('data-act="ev-review-pass"') && hRev28.includes('data-act="ev-review-reject"')
+    && typeof IPM.views['evidence-review'].actions['ev-review-pass'] === 'function'
+    && typeof IPM.views['evidence-review'].actions['ev-review-reject-save'] === 'function')
+    ? ok('管理员审核台：待审列表 + 已审核记录（含驳回理由与负责人），审核通过 / 驳回动作齐备') : bad('管理员审核台渲染缺失');
+
+  R.lock();
+  IPM.app.go('evidence-review', '');
+  const hLock28 = document.getElementById('stage').innerHTML;
+  (R.isAdmin() === false && hLock28.includes('管理员口令') && hLock28.includes('data-act="ev-admin-unlock"')
+    && !hLock28.includes('data-act="ev-review-pass"') && !hLock28.includes('data-act="ev-review-reject"'))
+    ? ok('未解锁 / 退出管理员：审核台只显示口令页，不渲染通过 / 驳回按钮') : bad('未解锁仍显示审核按钮');
+
+  IPM.app.go('evidence', '');
+  const hCb2 = document.getElementById('stage').innerHTML;
+  (hCb2.includes('已驳回') && hCb2.includes('负责人 负责人甲') && hCb2.includes('已核') && hCb2.includes('负责人 负责人乙'))
+    ? ok('证据柜：驳回记录仍在（不删除）并显示负责人；通过记录同步显示') : bad('证据柜未反映审核结果');
+
+  IPM.app.go('work', idRej);
+  const hW28 = document.getElementById('stage').innerHTML;
+  (hW28.includes('证据链与审核') && hW28.includes('负责人甲') && hW28.includes('已驳回') && hW28.includes(rejectReason)
+    && hW28.includes('data-act="ev-correct"') && hW28.includes('data-act="ev-void"')
+    && !hW28.includes('data-act="ev-verify"') && typeof evActs['ev-verify'] === 'undefined')
+    ? ok('学员证据详情：显示负责人 + 已驳回理由，无「核验为已核」；保留追加更正 / 作废（sealed 内容仍不可改）') : bad('证据详情未反映审核结果或仍有自核验');
+
+  (typeof evActs['ev-admin-open'] === 'function' && typeof evActs['ev-admin-unlock'] === 'function' && typeof evActs['ev-admin-lock'] === 'function'
+    && typeof evActs['ev-review-pass'] === 'function' && typeof evActs['ev-review-reject-save'] === 'function')
+    ? ok('管理员审核动作已注册：入口解锁 / 退出 / 通过 / 驳回（含必填理由）') : bad('管理员审核动作缺失');
 }
 
 /* ------------------------------------------------------------------ 汇总 */

@@ -46,7 +46,7 @@
   const F = { type: 'all', verify: 'all', q: '' };
   const DRAFT = {
     type: 'work', name: '', source: '本人原创',
-    dim: 'visual', req: '', collector: '', evidence: true,
+    dim: 'visual', req: '', collector: '', owner: '', evidence: true,
     issuer: '', issuedAt: '', serial: '',
     aiTool: 'image', aiModel: '', aiPrompt: '', aiLevel: '辅助'
   };
@@ -288,6 +288,10 @@
         ${ui.field({
       label: '采集人（默认本人；他评须 ≠ 被评人）',
       input: ui.input({ act: 'mt-collector', value: d.collector, placeholder: '留空 = ' + ownerOf(state) })
+    })}
+        ${ui.field({
+      label: '负责人',
+      input: ui.input({ act: 'mt-owner', value: d.owner, placeholder: '留空 = ' + ownerOf(state) })
     })}
       </div>` : '';
 
@@ -606,6 +610,7 @@
             name: a.name,
             kind: a.type === 'award' ? '凭证' : '行为数据',
             collector: String(d.collector || '').trim() || owner,
+            owner: String(d.owner || '').trim() || owner,
             status: '待核',
             assets: [a.id],
             ai: a.ai ? { tool: a.ai.tool, model: a.ai.model, prompt: a.ai.prompt } : null,
@@ -886,7 +891,8 @@
     'mt-serial'(el, ctx) { DRAFT.serial = el.value; return { render: false }; },
     'mt-aimodel'(el, ctx) { DRAFT.aiModel = el.value; return { render: false }; },
     'mt-aiprompt'(el, ctx) { DRAFT.aiPrompt = el.value; return { render: false }; },
-    'mt-collector'(el, ctx) { DRAFT.collector = el.value; return { render: false }; }
+    'mt-collector'(el, ctx) { DRAFT.collector = el.value; return { render: false }; },
+    'mt-owner'(el, ctx) { DRAFT.owner = el.value; return { render: false }; }
   }
   });
 

@@ -1,9 +1,12 @@
 /* ============================================================================
-   IP-MEDIC v2 · views/evidence.js — 证据柜（哈希链可视化 / 校验 / 核验 / 作废）
+   IP-MEDIC v2 · views/evidence.js — 证据柜（哈希链可视化 / 校验 / 管理员审核 / 作废）
    红线：
    - P-EV-01 证据不可删除：只能追加「作废 / 更正」记录；sealed 内容一旦入柜不再变动，
      作废只改 status 并写 log + 审计链，哈希链依旧可验。
    - 他评证据采集人 ≠ 被评人，否则不得核验为已核。
+   - 2026-12-30：审核由管理员执行（审核台仅管理员可进）；学生端不再有「核验为已核」；
+     通过 / 驳回只改状态并留痕，sealed 内容与哈希不动；驳回必须填写理由并永久保留；
+     负责人（owner）入柜时与证据内容一起封存。
    本页的「哈希链自证」= 校验按钮（实时算）+ 结果落审计 + 内存副本篡改演示（可复现）。
    ========================================================================== */
 (function (IPM) {
@@ -15,9 +18,24 @@
     sixdim: '六维体检', materials: '材料库', index: '白痴指数', canvas: 'IPC 画布',
     failure: '失败报告', workflow: '六周流程', collab: '协作交付', studio: 'AIGC 工坊'
   };
-  const TONE = { '已核': 'green', '待核': 'amber', '作废': 'red' };
-  const STATUS_OPTS = ['all', '已核', '待核', '作废'];
-  const STATUS_LABEL = { all: '全部状态', '已核': '已核', '待核': '待核', '作废': '作废（保留原始记录）' };
+  const TONE = { '已核': 'green', '待核': 'amber', '已驳回': 'red', '作废': 'red' };
+  const STATUS_OPTS = ['all', '已核', '待核', '已驳回', '作废'];
+  const STATUS_LABEL = { all: '全部状态', '已核': '已核', '待核': '待核', '已驳回': '已驳回（保留原始记录）', '作废': '作废（保留原始记录）' };
+
+  /* 2026-12-30 管理员审核（本地演示）：管理员口令 + 审核台；学生端只可提交与追加更正 */
+  const REVIEW_CODE = 'admin123';
+  const REVIEW_KEY = 'ipm.evidence.admin';
+  let ADMIN_ON = false;
+  try { ADMIN_ON = typeof sessionStorage !== 'undefined' && sessionStorage.getItem(REVIEW_KEY) === '1'; } catch (e) { ADMIN_ON = false; }
+  const isAdminOn = () => !!ADMIN_ON;
+  function setAdminOn(v) {
+    ADMIN_ON = !!v;
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        if (ADMIN_ON) sessionStorage.setItem(REVIEW_KEY, '1'); else sessionStorage.removeItem(REVIEW_KEY);
+      }
+    } catch (e) { /* 隐私模式等不能写 sessionStorage 时仅保留内存态 */ }
+  }
 
   const EVF = { dim: 'all', status: 'all', q: '' };
   let LAST = null;    // 最近一次手动校验（含落审计的 ledgerSeq）
@@ -33,6 +51,23 @@
     return d ? d.no + ' ' + d.name : (id || '—');
   };
   const ownerOf = (state) => (state && state.meta && state.meta.owner) || '本人';
+  /* 负责人：新记录在 sealed.content.owner；旧记录没有该字段时回退到采集人（不修改历史封存内容） */
+  const ownerOfRec = (rec) => String((rec && ((rec.sealed && rec.sealed.content && rec.sealed.content.owner) || rec.owner)) || '').trim();
+  const ownerLabel = (rec) => ownerOfRec(rec) || '未登记';
+  const namedOfRec = (rec) => (rec && (rec.name || (rec.sealed && rec.sealed.content && rec.sealed.content.name))) || '';
+  const noteOfRec = (rec) => String((rec && (rec.note || (rec.sealed && rec.sealed.content && rec.sealed.content.note))) || '').trim();
+  const reviewTone = (status) => (status === '已核' ? 'green' : status === '已驳回' ? 'red' : status === '作废' ? '' : 'amber');
+  function lastReviewLog(rec) {
+    const logs = ((rec && rec.log) || []).filter((l) => l.action === 'status' && (l.to === '已核' || l.to === '已驳回'));
+    return logs.length ? logs[logs.length - 1] : null;
+  }
+  function reviewInfo(rec) {
+    const r = (rec && rec.review) || null;
+    if (r && r.at) return { by: r.by || '管理员', at: r.at, note: r.note || '', decision: r.decision || '' };
+    const l = lastReviewLog(rec);
+    if (l) return { by: l.actor || '管理员', at: l.ts || '', note: l.note || '', decision: l.to === '已核' ? 'approved' : 'rejected' };
+    return null;
+  }
 
   function evList(state) {
     return (state.evidence || []).slice().sort((a, b) => ((a.sealed && a.sealed.seq) || 0) - ((b.sealed && b.sealed.seq) || 0));
@@ -82,7 +117,9 @@
     const ledger = state.ledger || [];
     const rows = (rec.log || []).slice().map((l) => {
       const le = l.ledgerSeq != null ? ledger[l.ledgerSeq] : null;
-      const action = l.action === 'create' ? '入柜' : l.action === 'status' ? (l.to === '已核' ? '核验' : l.to === '作废' ? '作废' : '状态变更') : (l.action || '记录');
+      const action = l.action === 'create' ? '入柜'
+        : l.action === 'status' ? (l.to === '已核' ? '审核通过' : l.to === '已驳回' ? '驳回' : l.to === '作废' ? '作废' : '状态变更')
+          : l.action === 'correct' ? '更正' : (l.action || '记录');
       return `<div class="ev-log-row">
         <span class="ev-log-ts mono">${U.esc(l.ts || '')}</span>
         <span class="ev-log-act">${U.esc(action)}</span>
@@ -92,12 +129,12 @@
       </div>`;
     }).join('');
     return `<div class="ev-logs">
-      <div class="ev-logs-hd">操作流水（create / verify / void，全部落审计链）</div>
+      <div class="ev-logs-hd">操作流水（入柜 / 审核 / 驳回 / 更正 / 作废，全部落审计链）</div>
       ${rows || '<div class="tiny dim">无可显示流水</div>'}
     </div>`;
   }
 
-  /* 证据链与核验操作：放在作品详情页（#/work/<证据ID>）右侧，
+  /* 证据链与审核操作：放在作品详情页（#/work/<证据ID>）右侧，
      证据柜页只负责「按小红书卡片陈列」，与 IP 主页作品板块完全同一套卡片 */
   function evidenceOps(state, rec) {
     const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
@@ -111,18 +148,19 @@
     const refs = refChips(state, rec.id);
     const aiTag = rec.ai ? ui.tag(rec.ai.model ? 'AI · ' + rec.ai.model : 'AI 参与', 'amber') : '';
     return `<section class="ev-ops">
-      <div class="ev-ops-hd">证据链与核验</div>
+      <div class="ev-ops-hd">证据链与审核</div>
       <div class="ev-chainrow">
         <span class="ev-chain-k">sealed.hash</span><code class="ev-hash">${U.esc(hash || '—')}</code>
         <span class="ev-chain-k">prevHash</span><code class="ev-hash">${U.esc(prev || '—')}</code>
         <span class="ev-chain-k">seq / ts</span><span class="mono tiny">#${U.esc(String(seq))} · ${U.esc(rec.ts || '')}</span>
+        <span class="ev-chain-k">负责人</span><span class="tiny ev-owner-val">${U.esc(ownerLabel(rec))}</span>
         <span class="ev-chain-k">采集人</span><span class="tiny">${U.esc(collector || owner)}${isOther ? ' ' + ui.tag(collectorOk ? '他评·采集人≠被评人' : '他评·采集人缺失/等同被评人', collectorOk ? 'green' : 'red') : ''}</span>
+        <span class="ev-chain-k">审核</span><span class="tiny ev-review-val">${ui.badge(rec.status || '待核', reviewTone(rec.status))}${(reviewInfo(rec) || {}).by ? ` <span class="dim">${U.esc(reviewInfo(rec).by)} · ${U.esc(reviewInfo(rec).at)}</span>` : ''}</span>
         <span class="ev-chain-k">要求</span><span class="tiny">${U.esc(rec.req || '未挂要求')} ${rec.kind ? ui.tag(rec.kind, '') : ''} ${aiTag}</span>
       </div>
       ${refs.length ? `<div class="ev-refs"><span class="ev-chain-k">被引用</span><div class="ev-ref-list">${refs.join('')}</div></div>` : '<div class="ev-refs"><span class="ev-chain-k">被引用</span><span class="tiny dim">暂无引用（未挂到资产 / 指数 / 画布 / 协作）</span></div>'}
       ${logHtml(state, rec)}
       <div class="btn-row ev-actions">
-        ${ui.btn({ label: '核验为已核', act: 'ev-verify', cls: 'ok', data: `data-id="${U.esc(rec.id)}"`, disabled: rec.status === '已核' || voided })}
         ${ui.btn({ label: '追加更正记录', act: 'ev-correct', cls: 'ghost', data: `data-id="${U.esc(rec.id)}"` })}
         ${ui.btn({ label: '作废（保留原记录）', act: 'ev-void', cls: 'danger', data: `data-id="${U.esc(rec.id)}"`, disabled: voided })}
       </div>
@@ -132,11 +170,18 @@
   IPM.evidenceOps = evidenceOps;
 
   function closedHint(rec, collectorOk, owner, isOther) {
+    if (rec.status === '已驳回') {
+      const rv = reviewInfo(rec) || {};
+      return ui.hint('已驳回 · 留痕', `管理员${rv.at ? '（' + U.esc(rv.at) + '）' : ''}驳回：${U.esc(rv.note || '理由见操作流水')}。证据原文与 sealed 内容保留、不可修改；驳回已写入操作流水与审计链。`, 'err');
+    }
     if (rec.status === '作废') {
       return ui.hint('已作废', '原始记录与 sealed 内容完整保留，显示为删除线仅为视觉标记；哈希链仍可校验通过（P-EV-01）。', 'err');
     }
+    if ((rec.status || '待核') === '待核') {
+      return ui.hint('待管理员审核', '审核由管理员在「证据柜 → 管理员审核台」完成；审核通过后才计入六维充实度。入柜内容已封存、不可修改；可追加更正记录。', 'warn');
+    }
     if (isOther && !collectorOk) {
-      return ui.hint('核验受阻', `他评证据的采集人必须 ≠ 被评人（当前被评人：${U.esc(owner)}）。请补充真实采集人后再核验。`, 'warn');
+      return ui.hint('审核受阻', `他评证据的采集人必须 ≠ 被评人（当前被评人：${U.esc(owner)}）。请补充真实采集人后再提交管理员审核。`, 'warn');
     }
     return '';
   }
@@ -157,7 +202,7 @@
       if (EVF.status !== 'all' && (rec.status || '待核') !== EVF.status) return false;
       if (EVF.q) {
         const q = EVF.q.toLowerCase();
-        const hay = [rec.id, rec.name, rec.req, rec.collector, rec.kind, rec.dim].join(' ').toLowerCase();
+        const hay = [rec.id, namedOfRec(rec), rec.req, rec.collector, ownerOfRec(rec), rec.kind, rec.dim].join(' ').toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
       return true;
@@ -368,8 +413,176 @@
     if (!shown.length) return ui.empty('没有符合条件的证据', '调整维度 / 状态 / 关键词筛选');
     const PP = IPM.profilePage;
     if (!PP) return ui.empty('作品卡片组件未加载', '请刷新页面重试');
-    return PP.cardsGrid(shown.map((rec) => PP.workCard(PP.feedItem(state, rec), undefined, state)));
+    return PP.cardsGrid(shown.map((rec) => PP.workCard(PP.feedItem(state, rec), undefined, state, { owner: ownerOfRec(rec) })));
   }
+
+  /* ============================================================ 管理员审核（2026-12-30）
+     审核只能由管理员在审核台执行；通过 / 驳回只改状态并写流水 + 审计链，
+     sealed 内容、负责人与哈希都不动；驳回必须填写理由并永久保留。 */
+  function reviewEntry(state) {
+    const all = state.evidence || [];
+    const pending = all.filter((e) => (e.status || '待核') === '待核').length;
+    const admin = isAdminOn();
+    return `<section class="ev-reviewbar${admin ? ' on' : ''}" aria-label="证据审核入口">
+      <div class="ev-reviewbar-ic" aria-hidden="true">审</div>
+      <div class="ev-reviewbar-tx">
+        <b>证据审核 · 管理员</b>
+        <span>审核由管理员操作 · 入柜内容不可修改 · 驳回理由永久留痕</span>
+      </div>
+      <div class="ev-reviewbar-act">
+        ${admin
+    ? `<button type="button" class="btn ghost sm" data-act="ev-admin-lock">退出管理员</button>
+             <button type="button" class="btn primary sm" data-act="go" data-view="evidence-review">审核台 · 待审 ${pending}</button>`
+    : `<button type="button" class="btn sm evr-openbtn" data-act="ev-admin-open">管理员审核入口${pending ? ' · 待审 ' + pending : ''}</button>`}
+      </div>
+    </section>`;
+  }
+
+  function reviewLockedView() {
+    return `<div class="view evr-view evr-locked">
+      <header class="evr-head">
+        <a class="btn ghost sm" href="#/evidence">← 返回证据柜</a>
+        <span class="evr-role">管理员</span>
+      </header>
+      <section class="evr-hero">
+        <div class="evr-lockic" aria-hidden="true">审</div>
+        <h1>证据审核台</h1>
+        <p>审核由管理员执行：通过 / 驳回。入柜内容已封存、不可修改；驳回必须填写理由，审核人与理由写入证据流水与审计链，永久留痕。</p>
+        <label class="field mt3"><span class="label">管理员口令</span>
+          <input class="input" id="evAdminCode" type="password" autocomplete="off" placeholder="请输入管理员口令">
+        </label>
+        <button type="button" class="btn primary block mt3" data-act="ev-admin-unlock">进入审核台</button>
+        <p class="help mt2">本地演示版管理员口令：${REVIEW_CODE}（学生端不显示审核操作）</p>
+      </section>
+    </div>`;
+  }
+
+  function reviewCard(state, rec) {
+    const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
+    const hash = (rec.sealed && rec.sealed.hash) || '';
+    const owner = ownerOf(state);
+    const collector = String(rec.collector || '').trim();
+    const isOther = rec.kind === '他评';
+    const collectorOk = !isOther || (collector && collector !== owner);
+    const submitter = (rec.log && rec.log[0] && rec.log[0].actor) || '—';
+    const note = noteOfRec(rec);
+    return `<article class="evr-item" data-ev-id="${U.attr(rec.id)}">
+      <div class="evr-item-h">
+        <b>${U.esc(namedOfRec(rec) || '未命名证据')}</b>
+        ${ui.badge('待审核', 'amber')}
+      </div>
+      <div class="evr-idline">${U.esc(rec.id)} · #${U.esc(String(seq))} · ${U.esc(rec.ts || '')}</div>
+      <div class="evr-meta">
+        <div><i>负责人</i><b data-owner>${U.esc(ownerLabel(rec))}</b></div>
+        <div><i>提交人</i><b>${U.esc(submitter)}</b></div>
+        <div><i>方向 / 类型</i><b>${U.esc(dimName(rec.dim))} · ${U.esc(rec.kind || '—')}</b></div>
+        <div><i>采集人</i><b>${U.esc(rec.collector || '—')}</b></div>
+      </div>
+      ${note ? `<div class="evr-note">${U.esc(note)}</div>` : ''}
+      <div class="evr-hash">sealed.hash · ${U.esc(IPM.hash.short(hash, 24))}…</div>
+      ${(isOther && !collectorOk) ? '<div class="evr-warn">他评证据的采集人必须 ≠ 被评人，当前记录不满足「通过」条件；可驳回并写明理由。</div>' : ''}
+      <div class="evr-actions">
+        ${ui.btn({ label: '通过', act: 'ev-review-pass', cls: 'ok', data: `data-id="${U.esc(rec.id)}"` })}
+        ${ui.btn({ label: '驳回…', act: 'ev-review-reject', cls: 'danger', data: `data-id="${U.esc(rec.id)}"` })}
+      </div>
+    </article>`;
+  }
+
+  function reviewDoneCard(state, rec) {
+    const rv = reviewInfo(rec) || {};
+    const logs = (rec.log || []).filter((l) => l.action === 'status');
+    const last = logs.length ? logs[logs.length - 1] : {};
+    const actor = rv.by || last.actor || '—';
+    const at = rv.at || last.ts || rec.voidedAt || '—';
+    const note = rv.note || last.note || '';
+    const rejected = rec.status === '已驳回';
+    return `<article class="evr-item done${rejected ? ' rej' : ''}" data-ev-id="${U.attr(rec.id)}">
+      <div class="evr-item-h">
+        <b>${U.esc(namedOfRec(rec) || '未命名证据')}</b>
+        ${ui.badge(rec.status || '—', reviewTone(rec.status))}
+      </div>
+      <div class="evr-idline">${U.esc(rec.id)} · 负责人 ${U.esc(ownerLabel(rec))}</div>
+      <div class="evr-meta">
+        <div><i>审核 / 操作人</i><b>${U.esc(actor)}</b></div>
+        <div><i>时间</i><b>${U.esc(at)}</b></div>
+      </div>
+      ${note ? `<div class="evr-reason${rejected ? ' bad' : ''}"><span>${rejected ? '驳回理由' : '审核意见'}</span><b>${U.esc(note)}</b></div>` : ''}
+      <div class="evr-actions"><a class="btn ghost sm" href="#/work/${U.attr(rec.id)}">查看证据详情 →</a></div>
+    </article>`;
+  }
+
+  function reviewView(state) {
+    if (!isAdminOn()) return reviewLockedView();
+    const all = (state.evidence || []).slice();
+    const bySeqDesc = (a, b) => ((b.sealed && b.sealed.seq) || 0) - ((a.sealed && a.sealed.seq) || 0);
+    const pending = all.filter((e) => (e.status || '待核') === '待核').sort(bySeqDesc);
+    const done = all.filter((e) => e.status !== '待核').sort((a, b) => String(b.reviewedAt || b.voidedAt || b.ts || '').localeCompare(String(a.reviewedAt || a.voidedAt || a.ts || '')));
+    const approved = done.filter((e) => e.status === '已核').length;
+    const rejected = done.filter((e) => e.status === '已驳回').length;
+    return `<div class="view evr-view">
+      <header class="evr-head">
+        <a class="btn ghost sm" href="#/evidence">← 返回证据柜</a>
+        <span class="evr-role">管理员</span>
+      </header>
+      <section class="evr-hero">
+        <h1>证据审核台</h1>
+        <p>审核由管理员执行：通过 / 驳回。入柜内容已封存、不可修改；驳回必须填写理由，审核人与理由写入证据流水与审计链，永久留痕。</p>
+        <div class="evr-stats">
+          <div><b>${pending.length}</b><span>待审核</span></div>
+          <div><b>${approved}</b><span>已通过</span></div>
+          <div><b>${rejected}</b><span>已驳回</span></div>
+        </div>
+        <button type="button" class="btn ghost sm evr-lock" data-act="ev-admin-lock">退出管理员</button>
+      </section>
+      <section class="evr-sec">
+        <div class="evr-sech"><h2>待审核</h2><span>${pending.length} 条 · 通过后才计入六维充实度</span></div>
+        ${pending.length ? pending.map((rec) => reviewCard(state, rec)).join('') : '<div class="evr-empty">没有待审核的证据</div>'}
+      </section>
+      <section class="evr-sec">
+        <div class="evr-sech"><h2>已审核记录</h2><span>含驳回理由 · 永久留痕</span></div>
+        ${done.length ? done.map((rec) => reviewDoneCard(state, rec)).join('') : '<div class="evr-empty">还没有审核记录</div>'}
+      </section>
+    </div>`;
+  }
+
+  function approveEvidence(state, id) {
+    if (!isAdminOn()) return { ok: false, error: '仅管理员可审核' };
+    const rec = IPM.ledger.evidenceById(state, id);
+    if (!rec) return { ok: false, error: '证据不存在' };
+    if ((rec.status || '待核') !== '待核') return { ok: false, error: '该证据已审核：' + rec.status };
+    const owner = ownerOf(state);
+    const collector = String(rec.collector || '').trim();
+    if (rec.kind === '他评' && (!collector || collector === owner)) {
+      return { ok: false, error: '他评证据采集人须 ≠ 被评人（' + owner + '）' };
+    }
+    const out = IPM.ledger.setEvidenceStatus(state, id, '已核', { note: '管理员审核通过', actor: '管理员', role: '管理员' });
+    return out ? { ok: true, rec: out } : { ok: false, error: '审核未写入' };
+  }
+
+  function rejectEvidence(state, id, reason) {
+    if (!isAdminOn()) return { ok: false, error: '仅管理员可审核' };
+    const note = String(reason || '').trim();
+    if (!note) return { ok: false, error: '驳回必须填写理由（会留痕）' };
+    const rec = IPM.ledger.evidenceById(state, id);
+    if (!rec) return { ok: false, error: '证据不存在' };
+    if ((rec.status || '待核') !== '待核') return { ok: false, error: '该证据已审核：' + rec.status };
+    const out = IPM.ledger.setEvidenceStatus(state, id, '已驳回', { note, actor: '管理员', role: '管理员' });
+    return out ? { ok: true, rec: out } : { ok: false, error: '驳回未写入' };
+  }
+
+  IPM.evidenceReview = {
+    code: REVIEW_CODE,
+    isAdmin: isAdminOn,
+    unlock(code) {
+      if (String(code || '').trim() !== REVIEW_CODE) return false;
+      setAdminOn(true);
+      return true;
+    },
+    lock() { setAdminOn(false); },
+    approve: approveEvidence,
+    reject: rejectEvidence,
+    ownerOf: ownerOfRec
+  };
 
   /* 代表作设置：最多 3 个；设置后卡片右上角显示红色「代表作」徽标（IP 主页与证据柜共用同一张卡） */
   function featuredBlock(state) {
@@ -407,7 +620,9 @@
   }
 
   function composerBlock() {
-    /* 2026-12-17 参考图：快速录入（标题 + 右「入柜即待核」）+ 引导行 + 橙色虚线上传框 + 通栏橙「提交入柜」 */
+    /* 2026-12-17 参考图：快速录入（标题 + 右「入柜即待核」）+ 引导行 + 橙色虚线上传框 + 通栏橙「提交入柜」
+       2026-12-30：新增「负责人」必填输入；入柜后与内容一起封存，不可修改 */
+    const st = (IPM.store && IPM.store.state) || {};
     return `<section class="ev-input ev-compose" id="evInput">
   <div class="ev-input-hd">
     <b>快速录入</b>
@@ -416,6 +631,11 @@
   <div class="ev-input-lead"><img class="ev-lead-av" src="assets/avatar-linxiaoman.svg" alt=""><span>写一句 / 粘一段 / 拖入文件，都会进证据柜</span></div>
   <textarea class="textarea ev-input-ta" id="evText" data-act="ev-compose-input"
     rows="3" placeholder="例：10 月给掐丝珐琅工坊做了 12 套纹样再设计"></textarea>
+  <label class="ev-owner" for="evOwner">
+    <span class="ev-owner-l">负责人</span>
+    <input class="input" id="evOwner" type="text" value="${U.esc(ownerOf(st))}" maxlength="40"
+      placeholder="谁对这条证据负责（学生 / 指导教师）" autocomplete="off">
+  </label>
   <button type="button" class="ev-drop" id="evDrop" data-act="ev-pick-file">上传 / 拖入文件</button>
   <button type="button" class="ev-compose-btn" data-act="ev-compose-save">提交入柜</button>
   <input type="file" id="evFile" multiple hidden
@@ -494,6 +714,9 @@
       async function ingest(files) {
         const list = Array.from(files || []).filter(Boolean);
         if (!list.length) return;
+        const ownerEl = document.getElementById('evOwner');
+        const owner = ownerEl ? String(ownerEl.value || '').trim() : ownerOf(IPM.store.state || {});
+        if (!owner) { IPM.ui.toast('请先填写负责人（入柜后与证据一起封存，不可修改）', 'err'); return; }
         IPM.ui.toast('正在入柜：' + list.length + ' 个文件…');
         for (const f of list) {
           try {
@@ -502,6 +725,11 @@
             IPM.store.patch((s) => {
               const entry = IPM.ledger.addEvidence(s, {
                 module: 'materials',
+                owner,
+                name: f.name,
+                kind: isImg ? '图片材料' : '文件材料',
+                note: (isImg ? '图片材料' : '文件材料') + ' · ' + U.bytes(f.size),
+                assets: [rec.key],
                 content: { type: isImg ? '图片' : '文件', name: f.name, note: (isImg ? '图片材料' : '文件材料') + ' · ' + U.bytes(f.size), from: '拖入/上传' }
               });
               s.assets = s.assets || [];
@@ -544,7 +772,7 @@
     render(state) {
       const list = evList(state);
       const shown = filtered(state);
-      const stats = { '已核': 0, '待核': 0, '作废': 0 };
+      const stats = { '已核': 0, '待核': 0, '已驳回': 0, '作废': 0 };
       list.forEach((e) => { stats[e.status] = (stats[e.status] || 0) + 1; });
       const now = chainNow(state);
       const head = now.ev && now.ev.ok ? IPM.hash.short(now.ev.head || '', 10) : '';
@@ -553,20 +781,21 @@
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
       </button>`;
 
-      /* 证据柜页（2026-12-17 参考图）：页头 + 筛选卡 + 「证据 N 条 / 已核 · 待核」+ 双列作品卡 + 代表作设置 */
+      /* 证据柜页（2026-12-17 参考图）：页头 + 审核入口 + 筛选卡 + 「证据 N 条 / 已核 · 待核 · 已驳回」+ 双列作品卡 + 代表作设置 */
       return `<div class="view evp ev-view">
         ${IPM.evpTop('证据柜', searchBtn)}
+        ${reviewEntry(state)}
         <section class="evp-filtercard">
           <div class="pill-row ev-filters evp-dims">${filterChips(state)}</div>
           <div class="pill-row ev-filters evp-stats">
             ${STATUS_OPTS.map((s) => chip('ev-fstatus', s, s === 'all' ? '全部' : s, EVF.status === s, s === 'all' ? list.length : (stats[s] || 0))).join('')}
           </div>
           <div class="ev-search">
-            ${ui.input({ act: 'ev-q', value: EVF.q, placeholder: '搜索 EV-ID / 名称 / 要求 / 采集人', data: 'id="evQ" autocomplete="off"' })}
+            ${ui.input({ act: 'ev-q', value: EVF.q, placeholder: '搜索 EV-ID / 名称 / 要求 / 采集人 / 负责人', data: 'id="evQ" autocomplete="off"' })}
             <button type="button" class="evp-reset" data-act="ev-freset">重置</button>
           </div>
         </section>
-        <div class="evp-listhead"><h2>证据 <b>${list.length}</b> 条</h2><span>已核 ${stats['已核'] || 0} · 待核 ${stats['待核'] || 0}</span></div>
+        <div class="evp-listhead"><h2>证据 <b>${list.length}</b> 条</h2><span>已核 ${stats['已核'] || 0} · 待核 ${stats['待核'] || 0} · 已驳回 ${stats['已驳回'] || 0}</span></div>
         ${shownHtml(state, shown)}
         ${featuredBlock(state)}
       </div>`;
@@ -800,14 +1029,21 @@
         const ta = document.getElementById('evText');
         const text = ta ? ta.value.trim() : '';
         if (!text) { ctx.toast('先写一句或说一句，再记入证据柜', 'warn'); return { render: false }; }
+        const ownerEl = document.getElementById('evOwner');
+        const owner = ownerEl ? String(ownerEl.value || '').trim() : '';
+        if (!owner) { ctx.toast('请填写负责人（入柜后与证据一起封存，不可修改）', 'err'); return { render: false }; }
         IPM.store.patch((s) => {
           IPM.ledger.addEvidence(s, {
             module: 'materials',
+            owner,
+            name: text.slice(0, 40),
+            kind: '文字陈述',
+            note: text,
             content: { type: '文字陈述', name: text.slice(0, 40), note: text, from: '快速录入' }
           });
         });
         if (ta) ta.value = '';
-        ctx.toast('已记入证据柜（待核）', 'ok');
+        ctx.toast('已记入证据柜（待管理员审核）', 'ok');
       },
       'ev-verify-chain'(el, ctx) {
         const st = ctx.state;
@@ -850,25 +1086,6 @@
         };
         IPM.store.save();
         ui.toast(r.ok ? '篡改未被检出（异常，需修复）' : '篡改被检出：链断裂于 seq=' + r.brokenAt, r.ok ? 'err' : 'ok');
-      },
-      'ev-verify'(el, ctx) {
-        const id = ctx.data('id');
-        const st = ctx.state;
-        const rec = IPM.ledger.evidenceById(st, id);
-        if (!rec) return { render: false };
-        if (rec.status === '作废') { ui.toast('作废证据不能直接改回已核，只能追加更正记录（P-EV-01）', 'err'); return { render: false }; }
-        if (rec.status === '已核') { ui.toast('已是已核状态'); return { render: false }; }
-        const owner = ownerOf(st);
-        const collector = String(rec.collector || '').trim();
-        if (rec.kind === '他评' && (!collector || collector === owner)) {
-          ui.toast('他评证据采集人须 ≠ 被评人（' + owner + '）', 'err');
-          return { render: false };
-        }
-        ctx.patch((s) => {
-          IPM.ledger.setEvidenceStatus(s, id, '已核', { note: '证据柜人工核验', actor: owner });
-        }, { reason: 'evidence.verify' });
-        ui.toast('已核验并写入审计链');
-        return { render: false };
       },
       'ev-void'(el, ctx) {
         const id = ctx.data('id');
@@ -1018,9 +1235,84 @@
   });
   const EV = IPM.views.evidence;
 
-  /* 核验 / 更正 / 作废入口已迁到作品详情页：把处理函数挂到 #/work 视图上 */
+  /* 2026-12-30 管理员审核动作（仅审核台 / 管理员入口使用） */
+  Object.assign(EV.actions, {
+    'ev-admin-open'(el, ctx) {
+      if (isAdminOn()) { ctx.go('evidence-review', ''); return { render: false }; }
+      ui.sheet({
+        title: '管理员审核入口',
+        body: `<p class="lede">审核由管理员操作：<b>通过</b> / <b>驳回</b>。学生端只可提交证据与追加更正记录，不再有「核验为已核」。</p>
+          <div class="evr-sheetbox mt2">
+            <div><span>入柜内容</span><b>已封存，不可修改</b></div>
+            <div><span>驳回</span><b>必须填写理由，永久留痕</b></div>
+          </div>
+          <label class="field mt3"><span class="label">管理员口令</span>
+            <input class="input" id="evAdminCode" type="password" autocomplete="off" placeholder="请输入管理员口令">
+          </label>
+          <p class="help mt2">本地演示版管理员口令：${REVIEW_CODE}</p>`,
+        foot: `${ui.btn({ label: '取消', act: '__close-sheet', cls: 'ghost' })}
+               ${ui.btn({ label: '进入审核台', act: 'ev-admin-unlock', cls: 'primary' })}`
+      });
+      return { render: false };
+    },
+    'ev-admin-unlock'(el, ctx) {
+      const input = document.getElementById('evAdminCode');
+      const code = input ? String(input.value || '') : '';
+      if (!IPM.evidenceReview.unlock(code)) { ui.toast('管理员口令不正确', 'err'); return { render: false }; }
+      ctx.closeSheet();
+      ctx.go('evidence-review', '');
+      ui.toast('已进入管理员审核台', 'ok');
+      return { render: false };
+    },
+    'ev-admin-lock'(el, ctx) {
+      IPM.evidenceReview.lock();
+      ui.toast('已退出管理员（学生端不显示审核操作）', 'ok');
+      ctx.go('evidence', '');
+      return { render: false };
+    },
+    'ev-review-pass'(el, ctx) {
+      const r = IPM.evidenceReview.approve(ctx.state, ctx.data('id'));
+      if (!r.ok) { ui.toast(r.error || '审核失败', 'err'); return { render: false }; }
+      ui.toast('已通过 · 审核人：管理员（写入审计链）', 'ok');
+      /* 成功不返回 render:false：让审核台重渲染，待审列表 / 计数 / 已审核记录即时更新 */
+    },
+    'ev-review-reject'(el, ctx) {
+      const id = ctx.data('id');
+      if (!isAdminOn()) { ui.toast('仅管理员可审核', 'err'); return { render: false }; }
+      const rec = IPM.ledger.evidenceById(ctx.state, id);
+      if (!rec) return { render: false };
+      if ((rec.status || '待核') !== '待核') { ui.toast('该证据已审核：' + rec.status, 'warn'); return { render: false }; }
+      ui.sheet({
+        title: '驳回证据 · ' + id,
+        body: `<p class="lede">驳回不会删除证据，也不会改动 sealed 内容（入柜不可改）。驳回理由会写入证据流水与审计链，学生可见，永久留痕。</p>
+          <div class="evr-sheetbox mt2">
+            <div><span>证据</span><b>${U.esc(namedOfRec(rec) || '未命名证据')}</b></div>
+            <div><span>负责人</span><b>${U.esc(ownerLabel(rec))}</b></div>
+          </div>
+          <label class="field mt3"><span class="label">驳回理由 <b>必填</b></span>
+            <textarea class="textarea" id="evRejectNote" rows="3" placeholder="例：缺少可核验的原始记录；采集人与被评人相同"></textarea>
+          </label>`,
+        foot: `${ui.btn({ label: '取消', act: '__close-sheet', cls: 'ghost' })}
+               ${ui.btn({ label: '确认驳回', act: 'ev-review-reject-save', cls: 'danger', data: `data-id="${U.esc(id)}"` })}`
+      });
+      return { render: false };
+    },
+    'ev-review-reject-save'(el, ctx) {
+      const id = ctx.data('id');
+      const ta = document.getElementById('evRejectNote');
+      const note = ta ? String(ta.value || '').trim() : '';
+      if (!note) { ui.toast('驳回必须填写理由（会留痕）', 'err'); return { render: false }; }
+      const r = IPM.evidenceReview.reject(ctx.state, id, note);
+      if (!r.ok) { ui.toast(r.error || '驳回失败', 'err'); return { render: false }; }
+      ctx.closeSheet();
+      ui.toast('已驳回并留痕 · 证据原文保留（证据详情可查看）', 'ok');
+      /* 成功不返回 render:false：审核台重渲染，待审移入已审核记录并显示驳回理由 */
+    }
+  });
+
+  /* 审核 / 更正 / 作废入口已迁到作品详情页：把处理函数挂到 #/work 视图上 */
   if (IPM.views && IPM.views.work) {
-    const OPS = ['ev-verify', 'ev-void', 'ev-correct', 'ev-correct-save'];
+    const OPS = ['ev-void', 'ev-correct', 'ev-correct-save'];
     const w = IPM.views.work;
     w.actions = w.actions || {};
     OPS.forEach((k) => { if (typeof EV.actions[k] === 'function') w.actions[k] = EV.actions[k]; });
@@ -1045,6 +1337,17 @@
     mount: mountIngest,
     inputs: EV.inputs,
     changes: EV.changes,
+    actions: EV.actions
+  });
+
+  /* 2026-12-30 管理员审核台：不在导航内（group: hidden），只能从证据柜的「管理员审核入口」进入 */
+  IPM.registerView({
+    id: 'evidence-review',
+    title: '证据审核台',
+    short: '审核',
+    icon: '审',
+    group: 'hidden',
+    render(state) { return reviewView(state); },
     actions: EV.actions
   });
 })(typeof globalThis !== 'undefined' ? (globalThis.IPM = globalThis.IPM || {}) : (this.IPM = this.IPM || {}));

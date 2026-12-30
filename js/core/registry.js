@@ -260,8 +260,9 @@
     if (typeof document !== 'undefined' && document.body) {
       document.body.classList.toggle('onb-mode', r.id === 'onboarding');
       document.body.classList.toggle('login-mode', r.id === 'login' || r.id === 'register');
-      /* 2026-12-17 证据库三页：改用页内页头（‹ 返回 + 标题 + 右侧动作）＋ 三 tab */
-      document.body.classList.toggle('evp-mode', r.id === 'sixdim-form' || r.id === 'evidence-input' || r.id === 'evidence');
+      /* 2026-12-17 证据库三页：改用页内页头（‹ 返回 + 标题 + 右侧动作）＋ 三 tab
+         2026-12-30：管理员审核台（evidence-review）也用页内页头，隐藏全局板块条 */
+      document.body.classList.toggle('evp-mode', r.id === 'sixdim-form' || r.id === 'evidence-input' || r.id === 'evidence' || r.id === 'evidence-review');
       /* 2026-12-17：IP 体检页（dims）也改用页内页头 + 三 tab */
       document.body.classList.toggle('dim-mode', r.id === 'dims');
       /* 2026-12-17：IP 社区页（collection）按最新参考图（隐藏 ⋯ 浮动钮） */

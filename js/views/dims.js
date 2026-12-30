@@ -519,13 +519,15 @@
 
   function evForm(dim) {
     const opts = IPM.engine.sixdim.requiredItems(S(), dim).map((r) => ({ value: r.id, label: r.label }));
+    const owner = (S().meta && S().meta.owner) || '本人';
     return `<div class="stack tight">
       <div class="tiny dim mono" style="letter-spacing:.1em">登记新证据 · 只追加</div>
       <div class="field"><span class="label">对应要求</span>${ui.select({ act: 'evreq', data: `data-dim="${dim.id}"`, options: opts, value: opts[0] && opts[0].value })}</div>
       <div class="field"><span class="label">证据名称</span>${ui.input({ act: 'evname', data: `data-dim="${dim.id}"`, placeholder: '例：3 分钟内路演录像（2026-11-20）' })}</div>
+      <div class="field"><span class="label">负责人</span>${ui.input({ act: 'evowner', data: `data-dim="${dim.id}"`, value: owner, placeholder: '谁对这条证据负责（学生 / 指导教师）' })}</div>
       <div class="field"><span class="label">采集人（他评必填，且 ≠ 被评人）</span>${ui.input({ act: 'evcol', data: `data-dim="${dim.id}"`, placeholder: '本人留空' })}</div>
       ${ui.btn({ label: '登记入柜（待核）', act: 'addev', data: `data-dim="${dim.id}"`, cls: 'primary block' })}
-      <span class="help">入柜即固定并写入哈希链；核验后才计入充实度；不可删除，只能作废。</span>
+      <span class="help">负责人随证据一起封存、写入哈希链，入柜后不可修改；由管理员审核，通过后才计入充实度；不可删除，只能作废。</span>
     </div>`;
   }
 
@@ -537,14 +539,13 @@
         <div class="grow">
           <div class="row wrap" style="gap:5px">
             <span class="ev-id ${e.status === '已核' ? 'ok' : e.status === '作废' ? 'void' : 'pend'}">${U.esc(e.id)}</span>
-            ${ui.badge(e.status, e.status === '已核' ? 'green' : e.status === '作废' ? '' : 'amber')}
-            <span class="tiny dim">${U.esc(e.kind)}${e.collector ? ' · ' + U.esc(e.collector) : ''}</span>
+            ${ui.badge(e.status, e.status === '已核' ? 'green' : e.status === '已驳回' ? 'red' : e.status === '作废' ? '' : 'amber')}
+            <span class="tiny dim">${U.esc(e.kind)}${e.collector ? ' · 采集 ' + U.esc(e.collector) : ''}${((e.sealed && e.sealed.content && e.sealed.content.owner) || e.owner) ? ' · 负责人 ' + U.esc((e.sealed && e.sealed.content && e.sealed.content.owner) || e.owner) : ''}</span>
           </div>
           <div class="li-t mt1 ${e.status === '作废' ? 'strike' : ''}">${U.esc(e.name)}</div>
           <div class="hash">${U.esc(e.ts || '')} · hash ${U.esc((e.sealed && e.sealed.hash || '').slice(0, 12))}…</div>
         </div>
         <div class="stack" style="gap:4px">
-          ${e.status === '待核' ? ui.btn({ label: '核验', act: 'verify', data: `data-dim="${e.dim}" data-id="${e.id}"`, cls: 'sm ok' }) : ''}
           ${e.status !== '作废' ? ui.btn({ label: '作废', act: 'void', data: `data-dim="${e.dim}" data-id="${e.id}"`, cls: 'sm danger' }) : ''}
         </div>
       </div>`).join('')}</div>`;
@@ -978,11 +979,6 @@
         const id = ctx.data('id');
         ds.behavior[id] = U.clamp((Number(ds.behavior[id]) || 0) + Number(ctx.data('d')), 0, 999);
       },
-      verify(el, ctx) {
-        const id = ctx.data('id');
-        IPM.store.patch((s) => IPM.ledger.setEvidenceStatus(s, id, '已核', { note: '评审复核通过' }));
-        ctx.toast('证据已核验：' + id, 'ok');
-      },
       void(el, ctx) {
         const id = ctx.data('id');
         IPM.store.patch((s) => IPM.ledger.setEvidenceStatus(s, id, '作废', { note: '追加作废记录（原记录保留）' }));
@@ -992,18 +988,21 @@
         const dimId = ctx.data('dim');
         const reqEl = document.querySelector(`[data-act="evreq"][data-dim="${dimId}"]`);
         const nameEl = document.querySelector(`[data-act="evname"][data-dim="${dimId}"]`);
+        const ownerEl = document.querySelector(`[data-act="evowner"][data-dim="${dimId}"]`);
         const colEl = document.querySelector(`[data-act="evcol"][data-dim="${dimId}"]`);
         const reqId = reqEl ? reqEl.value : 'manual';
         const name = (nameEl && nameEl.value.trim()) || '';
+        const owner = (ownerEl && ownerEl.value.trim()) || '';
         const collector = (colEl && colEl.value.trim()) || '';
         const dim = IPM.engine.sixdim.dimById(dimId);
         const req = IPM.engine.sixdim.requiredItems(ctx.state, dim).find((r) => r.id === reqId) || {};
         if (!name) { ctx.toast('请填写证据名称', 'err'); return { render: false }; }
+        if (!owner) { ctx.toast('请填写负责人（入柜后随证据封存，不可修改）', 'err'); return { render: false }; }
         if (req.kind === '他评' && (!collector || collector === ctx.state.meta.owner)) {
           ctx.toast('采集人 ≠ 被评人：他评证据必须由他人采集', 'err'); return { render: false };
         }
-        IPM.store.patch((s) => IPM.ledger.addEvidence(s, { dim: dimId, req: reqId, name, kind: req.kind || '行为数据', collector, status: '待核' }));
-        ctx.toast('已登记入柜（待核）；核验后计入充实度', 'ok');
+        IPM.store.patch((s) => IPM.ledger.addEvidence(s, { dim: dimId, req: reqId, name, kind: req.kind || '行为数据', collector, owner, status: '待核' }));
+        ctx.toast('已登记入柜（待管理员审核）；通过后计入充实度', 'ok');
       },
       aichip(el, ctx) { runAi(ctx, ctx.data('dim'), ctx.data('p')); },
       airun(el, ctx) {
@@ -1033,6 +1032,7 @@
         return { render: false };
       },
       evname() { return { render: false }; },
+      evowner() { return { render: false }; },
       evcol() { return { render: false }; },
       evreq() { return { render: false }; }
     },

@@ -21,7 +21,7 @@
       sections: [
         { id: 'sixdim-form', label: '六维测量表', views: ['sixdim-form'] },
         { id: 'evidence-input', label: '证据输入', views: ['evidence-input'] },
-        { id: 'evidence', label: '证据柜', views: ['evidence'] }
+        { id: 'evidence', label: '证据柜', views: ['evidence'], alias: ['evidence-review'] }
       ]
     },
     {

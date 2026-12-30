@@ -318,12 +318,14 @@
 
   /* 证据柜里的一条作品 → 小红书卡片（IP 主页与证据柜页共用同一张卡）
      state 可省略：省略时读 IPM.store.state；代表作卡片右上角显示红色徽标 */
-  function workCard(item, href, state) {
+  function workCard(item, href, state, opts) {
     const rec = item.rec;
     const seq = (rec.sealed && rec.sealed.seq) != null ? rec.sealed.seq : '?';
     const brief = String(rec.note || '').replace(/\s+/g, ' ').trim() || '证据柜里的作品';
     /* 2026-12-17 首页参考图：作品卡的元信息行 = 分类 · 状态 · 类型（视频 / 图片 / 文字） */
     const kindLabel = item.media.length ? (item.isVid ? '视频' : '图片') : '文字';
+    /* 2026-12-30：证据柜传 owner，卡片元信息行追加「负责人」；主页 / 公开页不传，保持原样 */
+    const ownerTag = opts && opts.owner ? ' · 负责人 ' + U.esc(opts.owner) : '';
     return card({
       href: href || ('#/work/' + rec.id),
       cover: coverHtml({
@@ -332,7 +334,7 @@
       }),
       title: rec.name || '未命名作品',
       brief,
-      meta: `${U.esc(WORK_DIMS[rec.dim] || rec.dim || '—')} · ${U.esc(rec.status || '待核')} · ${U.esc(kindLabel)}`
+      meta: `${U.esc(WORK_DIMS[rec.dim] || rec.dim || '—')} · ${U.esc(rec.status || '待核')} · ${U.esc(kindLabel)}${ownerTag}`
     });
   }
 

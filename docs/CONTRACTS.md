@@ -447,3 +447,16 @@ MBTI：`IPM.sixdimForm.MBTI`（12 题，四个维度各 3 道）、`MBTI_PAIRS`�
 | 体检导航 | dims 页内 `.dmp-tab` = 体检 / 拆解 / 规划（3 个，无 logic）；`nav.TABS.ip.sections` = 3 个（无「六层」）；logic 视图保留但不在导航树（`nav.allViews()` 不含 logic，直接路由可访问） |
 | 启动加载页 | index.html `#ipm-splash[role=status]` 位于 .app 之前；文案「让每个学员的每一步都查得到证据」「不代写、不代评、不代签」；boot.js `revealApp()` 启动完成后 .is-hidden → 420ms 移除；watchdog `hideSplash()`；noscript 隐藏 |
 | 构建号 | 20261230c |
+
+### 9.22 证据审核 + 负责人（2026-12-30）
+
+| 契约 | 说明 |
+|---|---|
+| 负责人 | 新证据 `sealed.content.owner` 必填（默认 `state.meta.owner`）；旧记录缺省只读回退；证据入柜后 owner 与内容一起封存，无编辑入口 |
+| 负责人输入 | 证据输入快速录入 `#evOwner`（默认本人、可改）；材料库 `mt-owner`；六维旧登记表单 `evowner`；其他自动入柜入口默认当前本人 |
+| 审核入口 | 证据柜 `.ev-reviewbar` → `ev-admin-open` 弹层 → 口令（本地演示 `admin123`）→ 隐藏视图 `evidence-review`（group:hidden） |
+| 管理员态 | `IPM.evidenceReview.isAdmin() / unlock(code) / lock() / approve(state,id) / reject(state,id,reason)`；会话内 sessionStorage 记忆 |
+| 状态机 | 待核 → 已核 / 已驳回（仅管理员，`opts.role==='管理员'`）；已驳回必须非空理由；审核后的记录不再可审核；作废仍可（不改 sealed） |
+| 留痕 | `rec.review={by:'管理员',role,at,decision,note}`；`rec.log` 追加 status 行（含 note + ledgerSeq）；审计链 `evidence.verify` / `evidence.reject`（detail: from/to/note/by/role）；驳回不删除、sealed 与哈希不变 |
+| UI | 证据柜状态筛选项 all / 已核 / 待核 / 已驳回 / 作废；卡片元信息（仅证据柜）含负责人；作品详情标题「证据链与审核」，无 ev-verify，保留 ev-correct / ev-void |
+| 构建号 | 20261230d；smoke 第 28 组 |

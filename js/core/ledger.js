@@ -49,21 +49,28 @@
 
   /* ------------------------------------------------------------ 证据链（只追加） */
   function addEvidence(state, opts) {
+    opts = opts || {};
     state.evidence = state.evidence || [];
     const id = opts.id || U.uid('EV');
     const ts = opts.ts || U.ts();
     const module = opts.module || 'sixdim';
     const seq = state.evidence.length;
     const prevHash = lastEvHash(state);
-    const content = {
+    /* 2026-12-30：负责人（owner）在入柜时与证据内容一起封存，之后不可修改；
+       兼容旧调用里用 opts.content 传 name/note/type/from 的写法（此前会被忽略） */
+    const extra = (opts.content && typeof opts.content === 'object') ? opts.content : {};
+    const fallbackOwner = String((state.meta && state.meta.owner) || (state.profile && state.profile.name) || '').trim() || '本人';
+    const owner = String(opts.owner || extra.owner || fallbackOwner).trim() || fallbackOwner;
+    const content = Object.assign({}, extra, {
       id, module,
-      dim: opts.dim || '', req: opts.req || '',
-      name: opts.name || '', kind: opts.kind || '行为数据',
-      collector: opts.collector || '',
-      assets: (opts.assets || []).slice(),
-      ai: opts.ai || null,
-      note: opts.note || ''
-    };
+      dim: opts.dim || extra.dim || '', req: opts.req || extra.req || '',
+      name: opts.name || extra.name || '', kind: opts.kind || extra.kind || '行为数据',
+      collector: opts.collector || extra.collector || '',
+      owner,
+      assets: (opts.assets || extra.assets || []).slice(),
+      ai: opts.ai || extra.ai || null,
+      note: opts.note || extra.note || ''
+    });
     const hash = H.chainHash(prevHash, seq, ts, 'EVIDENCE', id, content);
     const rec = Object.assign({}, content, {
       status: opts.status || '待核',
@@ -81,19 +88,29 @@
   }
 
   function setEvidenceStatus(state, id, status, opts) {
+    opts = opts || {};
     const ev = (state.evidence || []).find((e) => e.id === id);
     if (!ev) return null;
-    const ts = (opts && opts.ts) || U.ts();
+    /* 2026-12-30：审核结论（已核 / 已驳回）只能由管理员写入；驳回必须给出理由 */
+    if ((status === '已核' || status === '已驳回') && opts.role !== '管理员') return null;
+    const note = String(opts.note || '').trim();
+    if (status === '已驳回' && !note) return null;
+    const ts = opts.ts || U.ts();
     const from = ev.status;
     ev.status = status;
     ev.log = ev.log || [];
+    const actor = opts.actor || (state.meta && state.meta.owner) || '';
     const entry = audit(state, {
-      action: status === '已核' ? 'evidence.verify' : status === '作废' ? 'evidence.void' : 'evidence.update',
+      action: status === '已核' ? 'evidence.verify' : status === '已驳回' ? 'evidence.reject' : status === '作废' ? 'evidence.void' : 'evidence.update',
       target: id, ts,
-      detail: { from, to: status, note: (opts && opts.note) || '', by: (opts && opts.actor) || (state.meta && state.meta.owner) }
+      detail: { from, to: status, note, by: actor, role: opts.role || '' }
     });
-    ev.log.push({ ts, actor: (opts && opts.actor) || (state.meta && state.meta.owner) || '', action: 'status', from, to: status, ledgerSeq: entry.seq });
+    ev.log.push({ ts, actor, action: 'status', from, to: status, ledgerSeq: entry.seq, note });
     if (status === '作废') ev.voidedAt = ts;
+    if (status === '已核' || status === '已驳回') {
+      ev.review = { by: actor, role: opts.role || '', at: ts, decision: status === '已核' ? 'approved' : 'rejected', note };
+      ev.reviewedAt = ts;
+    }
     return ev;
   }
 
